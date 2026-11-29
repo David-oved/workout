@@ -1169,14 +1169,17 @@ body.fx .as-tray.dock{animation:slideUp .5s var(--spring) backwards}
 .scan-sv label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu)}
 
 /* ===== יום חופש מספירה ===== */
-.restc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:26px 22px}
-.restc.big{margin-top:6px}
-.restc .rs-ic{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,196,110,.14);color:#ffc46e}
-.restc .rs-ic svg{width:28px;height:28px}
-.restc b{font-size:20px;font-weight:600}
-.restc .mu{font-size:14px;line-height:1.6;max-width:30ch}
-.restc .rs-logged{color:var(--tx);font-size:14px;margin-top:2px}
-.restc .btn{margin-top:6px}
+.restc{border-radius:34px;padding:30px 22px 22px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;overflow:hidden;background:radial-gradient(110% 80% at 50% 0%,rgba(245,201,122,.17),rgba(245,201,122,0) 64%),rgba(255,255,255,.055)!important;border:.5px solid rgba(245,201,122,.16)}
+.restc.big{padding:44px 24px 26px;gap:12px}
+.restc .rs-ic{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#F5C97A;background:radial-gradient(circle,rgba(245,201,122,.30),rgba(245,201,122,.07));box-shadow:0 0 0 1px rgba(245,201,122,.28),0 12px 44px rgba(245,201,122,.20);margin-bottom:6px}
+.restc .rs-ic svg{width:36px;height:36px}
+body.fx .restc .rs-ic{animation:rsfloat 5s ease-in-out infinite}
+@keyframes rsfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.restc .rs-day{font-size:12.5px;color:#F5C97A;background:rgba(245,201,122,.13);border-radius:999px;padding:4px 13px}
+.restc b{font-size:24px;font-weight:650;letter-spacing:-.2px}
+.restc .rs-t{font-size:14.5px;line-height:1.65;color:var(--mu);max-width:27ch}
+.restc .rs-logged{font-size:13.5px;color:var(--tx);border:.5px solid rgba(245,201,122,.4);border-radius:999px;padding:5px 14px;margin-top:2px}
+.restc .rs-btn{margin-top:10px;padding:10px 6px;font-size:14.5px;color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(92,225,168,.4)}
 .bc.off .bf{background:rgba(255,255,255,.22)!important}
 .bc-off{position:absolute;inset-inline:0;bottom:50%;text-align:center;font-size:10px;color:var(--mu2);transform:translateY(50%)}
 .bc.off>span{opacity:.55}

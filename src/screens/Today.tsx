@@ -212,7 +212,7 @@ export function TodayScreen() {
     if (el) { el.classList.remove('boing'); void el.offsetWidth; el.classList.add('boing'); }
     setUi({ stat: 'k' });
   };
-  const sub = `${DAY_NAMES[dow(date)]} ${dayMonth(date)} · ${info.place === 'dorm' ? 'מעונות' : 'בית'}${off ? ' · יום חופש' : ''}`;
+  const sub = `${DAY_NAMES[dow(date)]} ${dayMonth(date)} · ${info.place === 'dorm' ? 'מעונות' : 'בית'}`;
 
   /** לחיצה ארוכה על מדד: פירוט, ואם ה-AI מחובר גם שאלות מוכנות עליו (רק להיום) */
   const metricMenu = (k: 'k' | 'p' | 'c' | 'f') => {
@@ -323,10 +323,11 @@ export function TodayScreen() {
   const restEl = (big: boolean) => (
     <div class={'g restc' + (big ? ' big' : '')}>
       <div class="rs-ic"><Coffee /></div>
+      <span class="rs-day">{byRule ? DAY_NAMES[dow(date)] : 'יום מיוחד'} · חופש</span>
       <b>יום חופש מספירה</b>
-      <span class="mu">{byRule ? `${DAY_NAMES[dow(date)]} הוא יום שלא סופרים בו.` : 'סימנת את היום הזה כיום שלא סופרים.'} אין יעדים ותזכורות, והוא לא נכנס לסטטיסטיקה.</span>
-      {info.entries.length > 0 && <span class="rs-logged num">נרשם: {fmt(eaten.k)} קל׳ · {Math.round(eaten.p)} ג׳ חלבון (לא נספר)</span>}
-      <button class="btn sm" onClick={() => { actions.setDayTracked(date, true); toast('היום נספר', () => actions.setDayTracked(date, false)); }}>ספור את היום בכל זאת</button>
+      <span class="rs-t">אין יעדים, תזכורות או סטטיסטיקה. מה שתרשום היום יישמר, אבל לא ייספר.</span>
+      {info.entries.length > 0 && <span class="rs-logged num">נרשם {fmt(eaten.k)} קל׳ · {Math.round(eaten.p)} ג׳ חלבון</span>}
+      <button class="rs-btn" onClick={() => { actions.setDayTracked(date, true); toast('היום נספר', () => actions.setDayTracked(date, false)); }}>ספור את היום בכל זאת</button>
     </div>
   );
   // כשיש כרטיס Siri במבט המהיר, המדדים מצטמצמים כדי שהכל ייכנס במסך
