@@ -2,6 +2,7 @@ import { get } from 'idb-keyval';
 import { store } from '../core/state';
 import { actions } from '../core/actions';
 import { dateKey, todayKey, uid } from '../core/dates';
+import { isTracked } from '../core/tracking';
 import { parseMeal } from '../core/parse';
 import { loadDb } from '../data/foodDb';
 import { aiState, chatTurn } from '../ai/gemini';
@@ -211,7 +212,8 @@ export function logInbox(it: InboxItem) {
   const day = dayOf(it);
   const undo = logOne(it);
   if (!undo) return;
-  toast(`נוסף ל${slotName(sl)}${day !== todayKey(store.get().settings.resetHour) ? ' (אתמול)' : ''}`, undo);
+  const off = !isTracked(store.get(), day) ? ' · יום חופש, לא נספר' : '';
+  toast(`נוסף ל${slotName(sl)}${day < todayKey(store.get().settings.resetHour) ? ' (אתמול)' : ''}${off}`, undo);
 }
 
 /** מוסיף את כל הכרטיסים המוכנים לפי הסדר, ביטול אחד מחזיר את כולם */

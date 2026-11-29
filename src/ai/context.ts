@@ -18,6 +18,7 @@ export function buildAppData(date: string): string {
   out.push('[MEAL SLOTS] (use these ids in "slot")');
   out.push(s.settings.slots.map((x) => `${x.id} = ${x.name} (usually around ${x.time})`).join('; ') + '.');
   out.push('[TODAY SO FAR]');
+  if (!info.tracked) out.push('NOTE: this date is a NO-TRACKING day: he chose not to count food on it (for example a weekend or holiday). Do not coach on calories or targets for this date, do not say he is behind or ahead, and do not suggest what to eat to close the day. If he tells you what he ate, just help log it without judging.');
   out.push(`date ${date} (${DAY_NAMES[dow(date)]}); location ${info.place === 'dorm' ? 'dorm' : 'home'}; training ${info.training ? 'yes' : 'no'}.`);
   out.push(`eaten: ${info.eaten.k} kcal, protein ${info.eaten.p}g, carbs ${info.eaten.c}g, fat ${info.eaten.f}g. Targets today: ${info.target.k} kcal, protein ${info.target.p}g, carbs ${info.target.c}g, fat ${info.target.f}g.`);
 
@@ -33,8 +34,10 @@ export function buildAppData(date: string): string {
     for (let i = 14; i >= 1; i--) {
       const d = addDays(today, -i);
       const di = dayInfo(s, d);
-      if (di.entries.length) days.push(`${d.slice(5)} ${di.eaten.k}/${di.eaten.p}g${di.training ? ' (training)' : ''}`);
+      if (di.entries.length && di.tracked) days.push(`${d.slice(5)} ${di.eaten.k}/${di.eaten.p}g${di.training ? ' (training)' : ''}`);
     }
+    const offNames = (s.settings.offDays ?? []).map((d) => DAY_NAMES[d]).join(', ');
+    if (offNames) out.push(`no-tracking weekdays (food is not counted on these days and they are left out of the stats below): ${offNames}.`);
     out.push(`last 14 days (kcal/protein; empty days omitted): ${days.join('; ') || 'no data yet'}.`);
     out.push(`weight log (recent): ${w.slice(-8).map((x) => `${x.date.slice(5)} ${x.kg}`).join('; ')}.`);
     const from = addDays(today, -14);

@@ -141,7 +141,7 @@ export function initFx() {
     const s = store.get();
     const today = todayKey(s.settings.resetHour);
     const i = dayInfo(s, today);
-    return { entries: s.entries.length, done: s.workouts.filter((w) => w.status === 'done').length, pOk: i.target.p > 0 && i.eaten.p >= i.target.p, today, name: s.entries[s.entries.length - 1]?.name ?? '' };
+    return { entries: s.entries.length, done: s.workouts.filter((w) => w.status === 'done').length, pOk: i.tracked && i.target.p > 0 && i.eaten.p >= i.target.p, today, name: s.entries[s.entries.length - 1]?.name ?? '' };
   };
   setTimeout(() => { const n = snap(); base = { entries: n.entries, done: n.done, pOk: n.pOk }; }, 1800);
   store.subscribe(() => {

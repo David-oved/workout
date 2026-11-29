@@ -1,5 +1,6 @@
 import type { Entry, Macros, Profile, State, TargetKey } from './types';
 import { dow } from './dates';
+import { isTracked } from './tracking';
 
 export const ZERO: Macros = { k: 0, p: 0, c: 0, f: 0 };
 
@@ -21,7 +22,7 @@ export function dayInfo(s: State, date: string) {
   const target = s.settings.targets[key];
   const entries = s.entries.filter((e) => e.date === date).sort((a, b) => a.ts - b.ts);
   const eaten = sum(entries);
-  return { place, training, key, target, entries, eaten, workouts };
+  return { place, training, key, target, entries, eaten, workouts, tracked: isTracked(s, date) };
 }
 
 /** חישוב יעדים מוצע: Mifflin-St Jeor ×1.6 + עודף לפי הקצב. התוצאה הערכה, לא תחליף לתזונאי. */

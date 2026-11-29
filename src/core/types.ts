@@ -102,6 +102,8 @@ export interface Settings {
   slots: Slot[];
   routine: Routine[];
   resetHour: number;
+  /** ימים בשבוע (0 = ראשון) שלא סופרים בהם אוכל, למשל שישי ושבת */
+  offDays: number[];
   cal: { enabled: boolean; feedId: string; alertMin: number };
   remind: Remind;
   /** מה מוצג ואיך: מים (כבוי כברירת מחדל), אנימציות והפתעות, ומנוחה בין סטים (0 = בלי טיימר) */
@@ -140,6 +142,8 @@ export interface State {
   sessions: Session[];
   summaries: Record<string, { text: string; ts: number; model: string }>; // סיכומי סוף יום מה-AI לפי תאריך
   water: Record<string, number>; // מ״ל לפי תאריך
+  /** שינוי ידני לתאריך בודד: true = סופרים בכל זאת, false = לא סופרים */
+  dayOverride: Record<string, boolean>;
   inbox: InboxItem[]; // הודעות שהגיעו מ-Siri
   hiddenTiles: string[]; // אריחים שהסתרת ממסך ההוספה
   meta: { createdAt: number; lastBackup?: number; onboarded?: boolean };

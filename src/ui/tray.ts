@@ -246,6 +246,7 @@ export const candMacros = (c: Cand) => (c.parts ? { k: Math.round(c.per.k), p: M
 export function gapSuggestions(cands: Cand[], date: string, extra: Macros, limit = 2, noPots = false) {
   const s = store.get();
   const info = dayInfo(s, date);
+  if (!info.tracked) return { remP: 0, remK: 0, list: [] as Cand[] };
   const remK = info.target.k - info.eaten.k - extra.k;
   const remP = info.target.p - info.eaten.p - extra.p;
   if (remP < 12) return { remP, remK, list: [] as Cand[] };

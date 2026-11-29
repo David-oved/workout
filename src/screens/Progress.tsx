@@ -20,8 +20,8 @@ export function ProgressScreen() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const infos = days.map((d) => ({ d, ...dayInfo(s, d) }));
   const MAXK = 3800;
-  const done = infos.filter((i) => i.d < today && i.entries.length > 0);
-  const base = done.length ? done : infos.filter((i) => i.d === today && i.entries.length > 0);
+  const done = infos.filter((i) => i.tracked && i.d < today && i.entries.length > 0);
+  const base = done.length ? done : infos.filter((i) => i.tracked && i.d === today && i.entries.length > 0);
   const avgK = base.length ? base.reduce((a, i) => a + i.eaten.k, 0) / base.length : 0;
   const avgP = base.length ? base.reduce((a, i) => a + i.eaten.p, 0) / base.length : 0;
 
@@ -106,17 +106,18 @@ export function ProgressScreen() {
             const h = (Math.min(i.eaten.k, MAXK) / MAXK) * 100;
             const t = (i.target.k / MAXK) * 100;
             return (
-              <div class="bc" key={i.d}>
+              <div class={'bc' + (i.tracked ? '' : ' off')} key={i.d}>
                 <div class="bt">
                   <div class="bf" style={{ height: h, opacity: i.d === today ? 0.55 : 1, display: i.eaten.k ? 'block' : 'none', background: i.eaten.k > i.target.k * 1.08 ? 'var(--warn)' : 'var(--accent)' }} />
-                  <div class="tk" style={{ bottom: t }} />
+                  {i.tracked && <div class="tk" style={{ bottom: t }} />}
+                  {!i.tracked && <small class="bc-off">חופש</small>}
                 </div>
                 <span class="mu" style={{ color: i.d === today ? 'var(--accent)' : undefined }}>{DAY_SHORT[idx]}</span>
               </div>
             );
           })}
         </div>
-        <div class="mu" style={{ marginTop: 8 }}>הקו המקווקו הוא היעד של אותו יום</div>
+        <div class="mu" style={{ marginTop: 8 }}>הקו המקווקו הוא היעד של אותו יום{infos.some((i) => !i.tracked) ? '. ימי חופש לא נספרים בממוצע' : ''}</div>
       </div>
 
       <div class="g card">

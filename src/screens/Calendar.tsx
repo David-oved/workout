@@ -24,6 +24,7 @@ export function CalendarScreen() {
   const events: Ev[] = [];
   for (const sl of s.settings.slots) {
     const eaten = info.entries.filter((e) => e.slot === sl.id).reduce((a, e) => a + e.k, 0);
+    if (!info.tracked && !eaten) continue; // יום חופש: לא מציגים ארוחות ריקות כ"חסרות"
     events.push({ time: sl.time, kind: 'meal', title: `ארוחת ${sl.name}`, sub: eaten ? `${fmt(eaten)} קל׳ נרשמו` : 'עדיין לא נרשם', done: eaten > 0, onClick: () => openAdd(sl.id, selDate) });
   }
   for (const w of info.workouts) {

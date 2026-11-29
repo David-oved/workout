@@ -4,6 +4,7 @@ import { X, Mic, ChevronLeft, ChevronRight, User, Target, CalendarDays, Calendar
 import { store, update, defaultState } from '../core/state';
 import { actions } from '../core/actions';
 import { fmt, suggestTargets } from '../core/calc';
+import { trackedPerWeek } from '../core/tracking';
 import { DAY_NAMES, todayKey, uid } from '../core/dates';
 import { setUi, ui, toast, openAdd } from '../ui/ui';
 import { clearAiLog, readAiLog, type AiLogRow } from '../ai/gemini';
@@ -28,7 +29,7 @@ type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'upda
 const PARENT: Partial<Record<Page, Page>> = { aimodels: 'ai', aiknow: 'ai', ailog: 'ai', gcal: 'cals', calendar: 'cals' };
 const TITLES: Record<Page, string> = {
   look: 'מראה והתנהגות', siri: 'Siri וקיצורים', ailog: 'יומן קריאות ל-AI',
-  home: 'הגדרות', profile: 'פרופיל', targets: 'יעדי תזונה', week: 'שבוע ואימונים', meals: 'ארוחות ותחילת יום', backup: 'גיבוי ושחזור', updates: 'עדכונים ואבחון', calendar: 'פיד לקריאה בלבד', gcal: 'Google Calendar', cals: 'יומנים וסנכרון', ai: 'AI תזונה', aimodels: 'מודלים וחשיבה', aiknow: 'ידע וזיכרון', remind: 'תזכורות והתראות',
+  home: 'הגדרות', profile: 'פרופיל', targets: 'יעדי תזונה', week: 'שבוע ואימונים', meals: 'ארוחות וימים', backup: 'גיבוי ושחזור', updates: 'עדכונים ואבחון', calendar: 'פיד לקריאה בלבד', gcal: 'Google Calendar', cals: 'יומנים וסנכרון', ai: 'AI תזונה', aimodels: 'מודלים וחשיבה', aiknow: 'ידע וזיכרון', remind: 'תזכורות והתראות',
 };
 const TARGETS: [TargetKey, string][] = [
   ['dorm-rest', 'מעונות · מנוחה'], ['dorm-train', 'מעונות · אימון'], ['home-rest', 'בית · מנוחה'], ['home-train', 'בית · אימון'],
@@ -215,7 +216,7 @@ function SettingsBody() {
 
             <div class="sec"><span>השגרה שלי</span></div>
             <div class="g rows">
-              <Row icon={<Utensils />} title="ארוחות ותחילת יום" value={`${set.slots.length} ארוחות · היום מתחיל ${set.resetHour === 0 ? 'בחצות' : `ב-0${set.resetHour}:00`}`} onClick={() => setPage('meals')} />
+              <Row icon={<Utensils />} title="ארוחות וימים" value={`${set.slots.length} ארוחות · סופרים ${trackedPerWeek(s)} ימים · היום מתחיל ${set.resetHour === 0 ? 'בחצות' : `ב-0${set.resetHour}:00`}`} onClick={() => setPage('meals')} />
               <Row icon={<CalendarDays />} title="שבוע ואימונים" value={`${set.routine.length} אימונים בשבוע · ${set.places.filter((x) => x === 'dorm').length} ימי מעונות`} onClick={() => setPage('week')} />
               <Row icon={<Dumbbell />} title="תוכנית אימונים" value={s.plans.length ? `${(s.plans.find((x) => x.id === s.activePlan) ?? s.plans[0]).days.length} ימים בתוכנית` : 'בנה או ייבא תוכנית'} badge={!s.plans.length} onClick={() => setUi({ settingsOpen: false, plan: { dayId: null } })} />
             </div>
@@ -568,6 +569,16 @@ function SettingsBody() {
 
         {page === 'meals' && (
           <>
+            <div class="sec"><span>באילו ימים סופרים אוכל</span></div>
+            <div class="g card">
+              <div class="chips" style={{ margin: 0, flexWrap: 'wrap', overflow: 'visible' }}>
+                {DAY_NAMES.map((n, d) => {
+                  const off = (set.offDays ?? []).includes(d);
+                  return <button key={d} class={'chip' + (!off ? ' on' : '')} onClick={() => actions.setOffDays(off ? (set.offDays ?? []).filter((x) => x !== d) : [...(set.offDays ?? []), d])}>{n}</button>;
+                })}
+              </div>
+              <div class="note" style={{ marginTop: 10 }}>יום שלא מסומן הוא יום חופש מספירה: בלי יעדים וטבעת קלוריות, בלי תזכורות, ובלי כניסה לממוצעים, לסקירה ולרצף (הוא גם לא שובר אותו). אימונים ושקילה ממשיכים כרגיל. אוכל שתרשום ביום כזה נשמר ביומן אבל לא נספר, ואפשר לבחור ״ספור את היום בכל זאת״ ליום בודד.</div>
+            </div>
             <div class="sec"><span>הארוחות שלך</span></div>
             <div class="g rows">
               {[...set.slots].sort((a, b) => a.time.localeCompare(b.time)).map((sl) => (

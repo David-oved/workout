@@ -20,7 +20,7 @@ async function push(force: boolean) {
   const s = store.get();
   const day = todayKey(s.settings.resetHour);
   const info = dayInfo(s, day);
-  const body = JSON.stringify({ day, reset: s.settings.resetHour, eaten: info.eaten, target: info.target });
+  const body = JSON.stringify({ day, reset: s.settings.resetHour, eaten: info.eaten, target: info.target, off: !info.tracked });
   if (body === last) return;
   if (!force && Date.now() - lastAt < MIN_GAP) { schedule(); return; }
   try {

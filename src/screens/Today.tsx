@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Sparkles, Bell, Mic, X, Droplets, ListChecks, Minus, Settings as Cog, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, Maximize2, Plus, Dumbbell, Check, Copy, Download, Siren, RefreshCw, Pencil } from 'lucide-preact';
+import { Sparkles, Bell, Mic, X, Droplets, ListChecks, Minus, Settings as Cog, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, Maximize2, Plus, Dumbbell, Check, Copy, Download, Siren, RefreshCw, Pencil, Coffee } from 'lucide-preact';
 import { CountNum } from '../ui/anim';
 import { burst, rain, confetti, floatText } from '../ui/fx';
 import { streakOf } from '../core/streak';
@@ -14,6 +14,7 @@ import { dayInfo, fmt } from '../core/calc';
 import { DAY_NAMES, addDays, dayLabel, dayMonth, dow, todayKey } from '../core/dates';
 import { ui, setUi, openAdd, toast, guessSlot } from '../ui/ui';
 import { Ring } from '../ui/components';
+import { isOffByRule } from '../core/tracking';
 import { hold, openMenu, type MenuItem } from '../ui/actmenu';
 import { aiReady, askAi } from '../ai/ask';
 import { label } from '../core/meal';
@@ -185,6 +186,8 @@ export function TodayScreen() {
   const agoTxt = evAt ? (Math.round((Date.now() - evAt) / 60000) < 1 ? 'עודכן הרגע' : `עודכן לפני ${Math.round((Date.now() - evAt) / 60000)} דק׳`) : 'סנכרן';
   const dayEv = eventsOn(ext, date);
   const { target, eaten } = info;
+  const off = !info.tracked; // יום חופש מספירה
+  const byRule = isOffByRule(s, date);
   const waterGoal = Math.round((s.settings.profile.weightKg * 35) / 250) * 250 + (info.training ? 500 : 0);
   const left = target.k - eaten.k;
   const slots = s.settings.slots;
@@ -209,7 +212,7 @@ export function TodayScreen() {
     if (el) { el.classList.remove('boing'); void el.offsetWidth; el.classList.add('boing'); }
     setUi({ stat: 'k' });
   };
-  const sub = `${DAY_NAMES[dow(date)]} ${dayMonth(date)} · ${info.place === 'dorm' ? 'מעונות' : 'בית'}`;
+  const sub = `${DAY_NAMES[dow(date)]} ${dayMonth(date)} · ${info.place === 'dorm' ? 'מעונות' : 'בית'}${off ? ' · יום חופש' : ''}`;
 
   /** לחיצה ארוכה על מדד: פירוט, ואם ה-AI מחובר גם שאלות מוכנות עליו (רק להיום) */
   const metricMenu = (k: 'k' | 'p' | 'c' | 'f') => {
@@ -219,6 +222,7 @@ export function TodayScreen() {
     const rem = Math.round(target[k] - eaten[k]);
     const unit = k === 'k' ? 'קלוריות' : `גרם ${name}`;
     const items: MenuItem[] = [{ label: 'פירוט', icon: <ListChecks />, run: () => setUi({ stat: k }) }];
+    items.push({ label: 'לא סופרים את היום הזה', icon: <Coffee />, run: () => { actions.setDayTracked(date, false); toast('היום הזה לא נספר', () => actions.setDayTracked(date, true)); } });
     if (aiReady() && date === today) {
       const hint = `[CONTEXT] He long-pressed the ${en[k]} metric on the home screen. Eaten so far today: ${Math.round(eaten[k])}, daily target: ${Math.round(target[k])}, remaining: ${rem}. Be brief and practical, suggest concrete foods he can find in Israel.`;
       items.push({
@@ -315,6 +319,16 @@ export function TodayScreen() {
       </div>
     </div>
   );
+  /** יום חופש מספירה: במקום הטבעת והמדדים, כרטיס רגוע. אוכל שנרשם בכל זאת נשמר ביומן אבל לא נספר */
+  const restEl = (big: boolean) => (
+    <div class={'g restc' + (big ? ' big' : '')}>
+      <div class="rs-ic"><Coffee /></div>
+      <b>יום חופש מספירה</b>
+      <span class="mu">{byRule ? `${DAY_NAMES[dow(date)]} הוא יום שלא סופרים בו.` : 'סימנת את היום הזה כיום שלא סופרים.'} אין יעדים ותזכורות, והוא לא נכנס לסטטיסטיקה.</span>
+      {info.entries.length > 0 && <span class="rs-logged num">נרשם: {fmt(eaten.k)} קל׳ · {Math.round(eaten.p)} ג׳ חלבון (לא נספר)</span>}
+      <button class="btn sm" onClick={() => { actions.setDayTracked(date, true); toast('היום נספר', () => actions.setDayTracked(date, false)); }}>ספור את היום בכל זאת</button>
+    </div>
+  );
   // כשיש כרטיס Siri במבט המהיר, המדדים מצטמצמים כדי שהכל ייכנס במסך
   const roomy = !s.inbox.length;
   const heroEl = (big: boolean) => (
@@ -358,12 +372,11 @@ export function TodayScreen() {
       onTouchMove={(e: TouchEvent) => { if (pd.current.on) pd.current.dy = e.touches[0].clientY - pd.current.y0; }}
       onTouchEnd={() => { if (pd.current.on && pd.current.dy > 120) setUi({ glance: true }); pd.current.on = false; }}>
       {hdEl(false)}
-      {heroEl(false)}
-      {macrosEl(false)}
+      {off ? restEl(false) : <>{heroEl(false)}{macrosEl(false)}</>}
 
       <InboxStrip />
       {date === today && <Nudges today={today} />}
-      {date === today && <Ideas date={date} today={today} />}
+      {date === today && !off && <Ideas date={date} today={today} />}
 
       {s.settings.show.water && (
         <div class="g wtr">
@@ -396,11 +409,11 @@ export function TodayScreen() {
       {info.workouts.length > 0 && <div class="sec"><span>אימון</span></div>}
       {info.workouts.map((w) => <WorkoutCard w={w} key={w.id} />)}
 
-      <button class="g sumrow" onClick={() => setUi({ summary: date })}>
+      {(!off || !!s.summaries[date]) && <button class="g sumrow" onClick={() => setUi({ summary: date })}>
         <Sparkles />
         <span class="tx"><b>סיכום {date === today ? 'היום' : 'היום הזה'}</b><small>{s.summaries[date] ? s.summaries[date].text.replace(/[*#]/g, '').replace(/[\r\n\t ]+/g, ' ').trim().slice(0, 60) + '…' : 'אכילה, אימון, מה לשפר ומה לעשות מחר'}</small></span>
         <ChevronLeft />
-      </button>
+      </button>}
       {connected && info.workouts.filter((w) => w.status === 'planned').map((w) => {
         const cf = conflictsFor(w, ext);
         if (!cf.length) return null;
@@ -444,8 +457,7 @@ export function TodayScreen() {
       <div class="gl-in" ref={gIn}>
         {hdEl(true)}
         <div class="gl-mid">
-          {heroEl(true)}
-          {macrosEl(true)}
+          {off ? restEl(true) : <>{heroEl(true)}{macrosEl(true)}</>}
           <InboxStrip />
           <button class="btn primary block gl-add" onClick={() => openAdd(undefined, date)}><Plus />הוסף ארוחה</button>
         </div>

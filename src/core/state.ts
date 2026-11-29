@@ -22,6 +22,7 @@ export function defaultSettings(): Settings {
     ],
     routine: [],
     resetHour: 0,
+    offDays: [],
     cal: { enabled: false, feedId: '', alertMin: 30 },
     remind: { v: 2, meals: { breakfast: false, lunch: false, dinner: false, snack: false }, weigh: { on: false, dow: 5, time: '09:00' }, close: { on: false, time: '21:30' }, nudges: true, status: { on: true, times: ['11:00', '14:00', '17:00', '20:00'], quiet: { from: '00:00', to: '10:00' } }, workouts: false, summary: { on: true, time: '21:30' } },
     show: { water: false, fx: true, restSec: 90 },
@@ -48,6 +49,7 @@ export function defaultState(): State {
     sessions: [],
     summaries: {},
     water: {},
+    dayOverride: {},
     meta: { createdAt: Date.now(), onboarded: false },
   };
 }
@@ -74,7 +76,7 @@ function migrate(raw: any): State {
   return {
     ...base,
     ...raw,
-    settings: { ...base.settings, ...raw.settings, ai: { ...base.settings.ai, ...(raw.settings?.ai ?? {}) }, cal: { ...base.settings.cal, ...(raw.settings?.cal ?? {}) }, show: { ...base.settings.show, ...(raw.settings?.show ?? {}) }, remind: raw.settings?.remind?.v >= 2 ? { ...base.settings.remind, ...raw.settings.remind, status: { ...base.settings.remind.status, ...(raw.settings.remind.status ?? {}) }, summary: { ...base.settings.remind.summary, ...(raw.settings.remind.summary ?? {}) }, meals: { ...base.settings.remind.meals, ...(raw.settings?.remind?.meals ?? {}) }, weigh: { ...base.settings.remind.weigh, ...(raw.settings?.remind?.weigh ?? {}) }, close: { ...base.settings.remind.close, ...(raw.settings?.remind?.close ?? {}) } } : base.settings.remind },
+    settings: { ...base.settings, ...raw.settings, offDays: Array.isArray(raw.settings?.offDays) ? raw.settings.offDays.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) : [], ai: { ...base.settings.ai, ...(raw.settings?.ai ?? {}) }, cal: { ...base.settings.cal, ...(raw.settings?.cal ?? {}) }, show: { ...base.settings.show, ...(raw.settings?.show ?? {}) }, remind: raw.settings?.remind?.v >= 2 ? { ...base.settings.remind, ...raw.settings.remind, status: { ...base.settings.remind.status, ...(raw.settings.remind.status ?? {}) }, summary: { ...base.settings.remind.summary, ...(raw.settings.remind.summary ?? {}) }, meals: { ...base.settings.remind.meals, ...(raw.settings?.remind?.meals ?? {}) }, weigh: { ...base.settings.remind.weigh, ...(raw.settings?.remind?.weigh ?? {}) }, close: { ...base.settings.remind.close, ...(raw.settings?.remind?.close ?? {}) } } : base.settings.remind },
     dishes: Array.isArray(raw.dishes) ? raw.dishes : [],
     foodEdits: raw.foodEdits && typeof raw.foodEdits === 'object' ? raw.foodEdits : {},
     customFoods: Array.isArray(raw.customFoods) ? raw.customFoods : [],
@@ -85,6 +87,7 @@ function migrate(raw: any): State {
     sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
     summaries: raw.summaries && typeof raw.summaries === 'object' ? raw.summaries : {},
     water: raw.water && typeof raw.water === 'object' ? raw.water : {},
+    dayOverride: raw.dayOverride && typeof raw.dayOverride === 'object' ? raw.dayOverride : {},
     // מי שכבר השתמש באפליקציה לא עובר שוב את ההיכרות; משתמש חדש כן
     meta: { ...base.meta, ...(raw.meta ?? {}), onboarded: raw.meta?.onboarded ?? true },
     schema: SCHEMA,

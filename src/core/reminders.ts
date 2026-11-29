@@ -1,6 +1,7 @@
 import type { State } from './types';
 import { addDays, dow, todayKey } from './dates';
 import { dayInfo } from './calc';
+import { isTracked } from './tracking';
 
 /**
  * תזכורות מוכנות להתראות: הן נכתבות ליומן Google כאירועים קצרים עם התראה (דרך אותו גשר של האימונים),
@@ -20,7 +21,8 @@ export function buildReminders(s: State, from: string, to: string, now = new Dat
   const out: ReminderItem[] = [];
   const upcoming = (date: string, time: string) => date > today || (date === today && hm(time) > nowMin + 1);
   for (let d = from > today ? from : today; d <= last; d = addDays(d, 1)) {
-    for (const sl of s.settings.slots) {
+    const counted = isTracked(s, d); // ביום חופש מספירה אין תזכורות אוכל וסגירת יום
+    for (const sl of counted ? s.settings.slots : []) {
       if (!r.meals[sl.id]) continue;
       if (d === today && loggedToday.has(sl.id)) continue; // כבר רשמת: אין צורך להזכיר
       if (!upcoming(d, sl.time)) continue;
@@ -30,7 +32,7 @@ export function buildReminders(s: State, from: string, to: string, now = new Dat
       const had = s.weights.some((w) => w.date === d);
       if (!(d === today && had)) out.push({ id: `rem:w:${d}`, title: '⚖️ שקילה שבועית', date: d, time: r.weigh.time, status: 'planned', durationMin: 10, alertMin: 0 });
     }
-    if (r.close.on && upcoming(d, r.close.time)) out.push({ id: `rem:c:${d}`, title: '📝 סגירת יום: רשמת הכל?', date: d, time: r.close.time, status: 'planned', durationMin: 10, alertMin: 0 });
+    if (counted && r.close.on && upcoming(d, r.close.time)) out.push({ id: `rem:c:${d}`, title: '📝 סגירת יום: רשמת הכל?', date: d, time: r.close.time, status: 'planned', durationMin: 10, alertMin: 0 });
   }
   return out;
 }
@@ -54,6 +56,7 @@ export function buildSchedule(s: State, now = new Date()): PushItem[] {
   const out: PushItem[] = [];
   if (r.status.on) {
     for (let d = today; d <= to; d = addDays(d, 1)) {
+      if (!isTracked(s, d)) continue;
       for (const t of r.status.times) {
         const at = localMs(d, t);
         if (at > now.getTime()) out.push({ id: `st:${d}:${t}`, at, title: 'מצב היום', body: 'פתח לראות כמה נשאר', kind: 'status' });
@@ -62,6 +65,7 @@ export function buildSchedule(s: State, now = new Date()): PushItem[] {
   }
   if (r.summary.on) {
     for (let d = today; d <= to; d = addDays(d, 1)) {
+      if (!isTracked(s, d)) continue;
       const at = localMs(d, r.summary.time);
       if (at > now.getTime()) out.push({ id: `sm:${d}`, at, title: 'סיכום היום', body: 'לחץ לקבל סיכום מה-AI', kind: 'summary' });
     }
@@ -86,7 +90,7 @@ export function buildSchedule(s: State, now = new Date()): PushItem[] {
 /** מפתח שמשתנה רק כשהתזכורות צריכות להשתנות (הגדרות, ארוחות, מה נרשם היום) */
 export function reminderKey(s: State): string {
   const today = todayKey(s.settings.resetHour);
-  return JSON.stringify([s.settings.remind, s.settings.slots, [...new Set(s.entries.filter((e) => e.date === today).map((e) => e.slot))].sort(), s.weights.some((w) => w.date === today), today]);
+  return JSON.stringify([s.settings.remind, s.settings.slots, s.settings.offDays, s.dayOverride, [...new Set(s.entries.filter((e) => e.date === today).map((e) => e.slot))].sort(), s.weights.some((w) => w.date === today), today]);
 }
 
 export interface Nudge { id: string; text: string; cta?: { label: string; kind: 'add' | 'progress' | 'train' | 'water' | 'summary'; slot?: string; workoutId?: string; title?: string; date?: string } }
@@ -99,20 +103,21 @@ export function nudgesFor(s: State, now = new Date()): Nudge[] {
   const info = dayInfo(s, today);
   const out: Nudge[] = [];
 
+  const counted = info.tracked;
   const slots = [...s.settings.slots].filter((x) => x.id !== 'snack').sort((a, b) => hm(a.time) - hm(b.time));
   const missed = slots.filter((sl) => hm(sl.time) + 45 < nowMin && !info.entries.some((e) => e.slot === sl.id));
   // מזכירים רק על הארוחה האחרונה שהוחמצה, כדי לא להציף
-  if (missed.length) {
+  if (counted && missed.length) {
     const sl = missed[missed.length - 1];
     out.push({ id: `meal:${sl.id}`, text: `עוד לא רשמת ${sl.name} (היה ב-${sl.time})`, cta: { label: 'רשום', kind: 'add', slot: sl.id } });
   }
 
   const remP = info.target.p - info.eaten.p;
-  if (nowMin >= 19 * 60 && info.entries.length > 0 && remP > 25) {
+  if (counted && nowMin >= 19 * 60 && info.entries.length > 0 && remP > 25) {
     out.push({ id: 'protein', text: `חסרים לך ${Math.round(remP)} ג׳ חלבון להיום`, cta: { label: 'מה לאכול', kind: 'add' } });
   }
 
-  if (nowMin >= 21 * 60 && info.entries.length > 0 && !s.summaries[today]) out.push({ id: 'summary', text: 'הסיכום של היום מוכן להפקה', cta: { label: 'סכם', kind: 'summary' } });
+  if (counted && nowMin >= 21 * 60 && info.entries.length > 0 && !s.summaries[today]) out.push({ id: 'summary', text: 'הסיכום של היום מוכן להפקה', cta: { label: 'סכם', kind: 'summary' } });
 
   const lastW = s.weights[s.weights.length - 1];
   if (lastW) {

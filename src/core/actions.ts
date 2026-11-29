@@ -1,7 +1,7 @@
 import { del } from 'idb-keyval';
 import { update } from './state';
 import type { Plan, Session, Dish, Entry, Food, FoodEdit, CustomFood, Routine, Settings, Workout, WorkoutStatus, InboxItem } from './types';
-import { addDays, todayKey, uid } from './dates';
+import { addDays, dow, todayKey, uid } from './dates';
 import { ensureWorkouts } from './state';
 
 /** פריטים שאושרו או הוסרו: אם עדיין יושבים בשרת (בתור), הסנכרון מתעלם מהם ומאשר אותם */
@@ -137,6 +137,20 @@ export const actions = {
     void del('wo:inbox-img:' + id).catch(() => undefined);
     markGone(id);
     update((s) => ({ ...s, inbox: s.inbox.filter((x) => x.id !== id) }));
+  },
+  /** ימי חופש מספירה לפי יום בשבוע (0 = ראשון). שינויים מיוחדים לתאריכים בודדים נשמרים */
+  setOffDays(days: number[]) {
+    const list = [...new Set(days.filter((d) => d >= 0 && d <= 6))].sort();
+    update((s) => ({ ...s, settings: { ...s.settings, offDays: list } }));
+  },
+  /** סופרים (true) או לא (false) תאריך אחד. אם זה כבר מה שהכלל אומר, אין צורך בשינוי מיוחד */
+  setDayTracked(date: string, tracked: boolean) {
+    update((s) => {
+      const rule = !(s.settings.offDays ?? []).includes(dow(date));
+      const over = { ...(s.dayOverride ?? {}) };
+      if (tracked === rule) delete over[date]; else over[date] = tracked;
+      return { ...s, dayOverride: over };
+    });
   },
   saveSettings(patch: Partial<Settings>) {
     update((s) => ({ ...s, settings: { ...s.settings, ...patch } }));

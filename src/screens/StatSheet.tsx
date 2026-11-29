@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { store } from '../core/state';
+import { isTracked } from '../core/tracking';
 import { dayInfo, fmt } from '../core/calc';
 import { addDays, dayLabel, todayKey } from '../core/dates';
 import { ui, setUi } from '../ui/ui';
@@ -42,7 +43,7 @@ export function StatSheet() {
 
   // ממוצע 7 הימים הקודמים (רק ימים שרשמת בהם)
   const days = Array.from({ length: 7 }, (_, i) => addDays(date, -(i + 1)));
-  const sums = days.map((d) => s.entries.filter((e) => e.date === d).reduce((a, e) => a + e[k], 0)).filter((v) => v > 0);
+  const sums = days.filter((d) => isTracked(s, d)).map((d) => s.entries.filter((e) => e.date === d).reduce((a, e) => a + e[k], 0)).filter((v) => v > 0);
   const avg = sums.length ? Math.round(sums.reduce((a, b) => a + b, 0) / sums.length) : 0;
 
   const kcalShare = k !== 'k' && info.eaten.k > 0 ? Math.round(((eaten * m.kcal) / info.eaten.k) * 100) : 0;

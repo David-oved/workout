@@ -73,6 +73,7 @@ function statusText(st) {
   if (!st) return 'עוד אין לי נתונים. פתח את האפליקציה פעם אחת.';
   const now = new Date(Date.now() - (st.reset || 0) * 3600_000);
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(now);
+  if (st.day === day && st.off) return 'היום יום חופש מספירה, אז אני לא סופר קלוריות. תהנה.';
   if (st.day !== day) return 'עוד לא נרשמה היום ארוחה באפליקציה, אז אין לי מה להקריא. היעד שלך היום ' + st.target.k + ' קלוריות ו-' + st.target.p + ' גרם חלבון.';
   const left = { k: st.target.k - st.eaten.k, p: st.target.p - st.eaten.p };
   const fmt = (v) => Math.abs(v).toLocaleString('en-US');
@@ -179,7 +180,7 @@ async function siri(req, env, url, token, action, ctx) {
       try { b = await req.json(); } catch { return json(req, { ok: false, error: 'bad json' }, 400); }
       const n = (v) => Math.max(-99999, Math.min(99999, Math.round(Number(v) || 0)));
       const pack = (o) => ({ k: n(o?.k), p: n(o?.p), c: n(o?.c), f: n(o?.f) });
-      await env.SUBS.put(key, JSON.stringify({ day: String(b.day ?? '').slice(0, 10), reset: n(b.reset), eaten: pack(b.eaten), target: pack(b.target), at: Date.now() }), { expirationTtl: 3 * 86400 });
+      await env.SUBS.put(key, JSON.stringify({ day: String(b.day ?? '').slice(0, 10), reset: n(b.reset), eaten: pack(b.eaten), target: pack(b.target), off: b.off === true, at: Date.now() }), { expirationTtl: 3 * 86400 });
       return json(req, { ok: true });
     }
     let st = null;

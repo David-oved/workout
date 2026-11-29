@@ -233,11 +233,11 @@ export function AddScreen() {
     // ה-AI הציע מוצרים חדשים? מציגים אותם לאישור אחרי שהארוחה כבר נוספה
     if (draft && pendingProducts(draft).length) {
       setPropMsg(draft.id);
-      toast(`נוסף ל${slotName}`, () => { undoDish.forEach((f) => f()); undoAdd(draft.id); });
+      toast(`נוסף ל${slotName}${info.tracked ? '' : ' · יום חופש, לא נספר'}`, () => { undoDish.forEach((f) => f()); undoAdd(draft.id); });
       return;
     }
     close();
-    toast(`נוסף ל${slotName}`, () => { undoDish.forEach((f) => f()); if (draft) undoAdd(draft.id); else actions.removeEntries(ids); });
+    toast(`נוסף ל${slotName}${info.tracked ? '' : ' · יום חופש, לא נספר'}`, () => { undoDish.forEach((f) => f()); if (draft) undoAdd(draft.id); else actions.removeEntries(ids); });
   };
 
   const ydayEntries = s.entries.filter((e) => e.date === addDays(date, -1) && e.slot === slot);
@@ -389,7 +389,7 @@ export function AddScreen() {
           <button class="ct-back" aria-label="חזרה לחיפוש" onClick={goTiles}><ChevronRight /></button>
           <div class="ct-t">
             <b>שיחה עם AI</b>
-            <small class="num">{date !== today ? `${dayLabel(date, today)} · ` : ''}נשארו {fmt(Math.max(0, remK))} קל׳ · {remP} ח׳</small>
+            <small class="num">{date !== today ? `${dayLabel(date, today)} · ` : ''}{info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} ח׳` : 'יום חופש, לא נספר'}</small>
           </div>
           <button class="ct-back" aria-label="שיחה חדשה" onClick={newChat}><MessageSquarePlus /></button>
           <button class={'as-pill' + (slotOpen ? ' open' : '')} onClick={() => setSlotOpen((v) => !v)}>{slotName}<ChevronDown /></button>
@@ -399,7 +399,7 @@ export function AddScreen() {
         <div class="as-top">
           <div>
             <div class="as-ti">מה אכלת?</div>
-            <div class="as-su num">{dayLabel(date, today)} · נשארו {fmt(Math.max(0, remK))} קל׳ · {remP} גרם חלבון</div>
+            <div class="as-su num">{dayLabel(date, today)} · {info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} גרם חלבון` : 'יום חופש, לא נספר בסטטיסטיקה'}</div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button class={'as-pill' + (slotOpen ? ' open' : '')} onClick={() => setSlotOpen((v) => !v)}>{slotName}<ChevronDown /></button>

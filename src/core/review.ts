@@ -17,7 +17,7 @@ const PACE: Record<string, [number, number]> = { slow: [0.15, 0.3], mid: [0.25, 
 export const TARGET_KEYS: TargetKey[] = ['dorm-rest', 'dorm-train', 'home-rest', 'home-train'];
 
 export function weeklyReview(s: State, today: string): Review {
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today, -i - 1)).map((d) => ({ d, ...dayInfo(s, d) })).filter((x) => x.entries.length > 0);
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, -i - 1)).map((d) => ({ d, ...dayInfo(s, d) })).filter((x) => x.entries.length > 0 && x.tracked);
   const lines: ReviewLine[] = [];
   if (days.length < 3) return { ready: false, lines: [{ tone: 'info', text: 'צריך לפחות 3 ימים מתועדים כדי לתת סקירה. ממשיכים לתעד.' }] };
 

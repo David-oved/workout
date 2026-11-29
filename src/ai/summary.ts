@@ -48,7 +48,7 @@ export function dayFacts(s: State, date: string): DayFacts {
   for (let i = 1; i <= 7; i++) {
     const d = addDays(date, -i);
     const di = dayInfo(s, d);
-    if (di.entries.length) prev7.push(`${d.slice(5)} ${di.eaten.k} kcal / ${di.eaten.p}g protein`);
+    if (di.entries.length && di.tracked) prev7.push(`${d.slice(5)} ${di.eaten.k} kcal / ${di.eaten.p}g protein`);
   }
   if (prev7.length) lines.push(`previous 7 days (kcal / protein): ${prev7.join('; ')}.`);
   const w = s.weights.slice(-6).map((x) => `${x.date.slice(5)} ${x.kg}`).join('; ');
