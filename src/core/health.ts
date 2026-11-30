@@ -61,14 +61,14 @@ export function adjustOf(s: State, date: string): number {
   return extra < 30 ? 0 : Math.min(600, Math.round(extra / 10) * 10);
 }
 
-/** שרפה ליום: מנוחה ועיכול (ליממה שלמה, גם להיום, כדי שהמספר לא יראה נמוך בבוקר או גבוה בלי תנועה) + התנועה שנצברה עד עכשיו. להיום זה צפי שעולה ככל שזזים */
-export function burnOf(s: State, date: string, now = new Date()): { rest: number; active: number; total: number; est: boolean; steps?: number; partial: boolean } | null {
+/** כמה שרפת: מנוחה ועיכול + תנועה. להיום, המנוחה היא החלק היחסי של היממה עד עכשיו (total), ו-full הוא הצפי לכל היום */
+export function burnOf(s: State, date: string, now = new Date()): { rest: number; active: number; total: number; full: number; est: boolean; steps?: number; partial: boolean } | null {
   const a = activeOf(s, date);
   if (!a) return null;
   const partial = date === calToday();
-  void now;
-  const rest = Math.round(restKcal(s) * LIVING);
-  return { rest, active: a.k, total: rest + a.k, est: a.est, steps: s.health[date]?.steps, partial };
+  const frac = partial ? Math.min(1, (now.getHours() * 60 + now.getMinutes()) / 1440) : 1;
+  const rest = Math.round(restKcal(s) * LIVING * frac);
+  return { rest, active: a.k, total: rest + a.k, full: Math.round(restKcal(s) * LIVING) + a.k, est: a.est, steps: s.health[date]?.steps, partial };
 }
 
 /** השוואה לשבוע האחרון: ממוצע צעדים, שרפה מול אכילה, והערכת שינוי משקל. ימים שלא נספרים לא נכנסים */
