@@ -15,7 +15,7 @@ import { DAY_NAMES, addDays, dayLabel, dayMonth, dow, todayKey } from '../core/d
 import { ui, setUi, openAdd, toast, guessSlot } from '../ui/ui';
 import { Ring } from '../ui/components';
 import { isOffByRule } from '../core/tracking';
-import { baselineOf, burnOf } from '../core/health';
+import { burnOf } from '../core/health';
 import { syncHealth } from '../siri/health';
 import { hold, openMenu, type MenuItem } from '../ui/actmenu';
 import { aiReady, askAi } from '../ai/ask';
@@ -56,7 +56,7 @@ const nudgeKey = (d: string) => 'wo:nudge:' + d;
 const readDismissed = (d: string): string[] => { try { return JSON.parse(localStorage.getItem(nudgeKey(d)) ?? '[]'); } catch { return []; } };
 
 /** "דחיפות" חכמות: מה כדאי לעשות עכשיו, לפי השעה ומה שרשמת. כל אחת אפשר לסגור להיום */
-function Nudges({ today }: { today: string }) {
+function Nudges({ today, fallback }: { today: string; fallback?: preact.ComponentChildren }) {
   const s = store.use((x) => x);
   const [tick, setTick] = useState(0);
   const [gone, setGone] = useState<string[]>(() => readDismissed(today));
@@ -68,7 +68,7 @@ function Nudges({ today }: { today: string }) {
   }, [today]);
   void tick;
   const list = nudgesFor(s).filter((n) => !gone.includes(n.id));
-  if (!list.length) return null;
+  if (!list.length) return <>{fallback}</>;
   const dismiss = (id: string) => { const next = [...gone, id]; setGone(next); try { localStorage.setItem(nudgeKey(today), JSON.stringify(next)); } catch { /* ignore */ } };
   const act = (n: Nudge) => {
     const c = n.cta;
@@ -214,7 +214,7 @@ export function TodayScreen() {
     if (el) { el.classList.remove('boing'); void el.offsetWidth; el.classList.add('boing'); }
     setUi({ stat: 'k' });
   };
-  const sub = `${DAY_NAMES[dow(date)]} ${dayMonth(date)} · ${info.place === 'dorm' ? 'מעונות' : 'בית'}`;
+  const sub = <><span>{DAY_NAMES[dow(date)]} {dayMonth(date)}</span><span class="plc">{info.place === 'dorm' ? 'מעונות' : 'בית'}</span></>;
 
   /** לחיצה ארוכה על מדד: פירוט, ואם ה-AI מחובר גם שאלות מוכנות עליו (רק להיום) */
   const metricMenu = (k: 'k' | 'p' | 'c' | 'f') => {
@@ -310,7 +310,7 @@ export function TodayScreen() {
     <div class="hd">
       <div>
         <button class="t" style={{ display: 'block', textAlign: 'right' }} onClick={tapTitle}>{dayLabel(date, today)}</button>
-        <div class="s">{sub}</div>
+        <div class="s dsub">{sub}</div>
         {streak >= 2 && <button class="streak" onClick={() => toast(`${streak} ימים ברצף שאתה מתעד. אל תשבור!`)}><span class="fl">🔥</span><b class="num">{streak}</b> ימים ברצף</button>}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -336,7 +336,6 @@ export function TodayScreen() {
   /** תנועה ושריפה מנתוני בריאות: צעדים, כמה שרפת עד עכשיו, ותוספת ליעד אם זזת יותר מהרגיל */
   const hcfg = s.settings.health;
   const burn = hcfg?.on ? burnOf(s, date) : null;
-  const hbase = hcfg?.on && burn ? baselineOf(s, date) : null;
   const hlMenu = () => {
     const items: MenuItem[] = [{ label: 'סנכרן עכשיו', icon: <RefreshCw />, run: () => void syncHealth(true).then((ok) => toast(ok ? 'הנתונים עודכנו' : 'הסנכרון נכשל')) }];
     if (aiReady() && burn) {
@@ -352,7 +351,6 @@ export function TodayScreen() {
         <div class="hl-tx">
           {burn.steps !== undefined ? <b class="num">{fmt(burn.steps)}<small>צעדים</small></b> : <b class="num">{fmt(burn.active)}<small>קל׳ בתנועה</small></b>}
           <span class="mu num">נשרפו בתנועה כ-{fmt(burn.active)} קל׳{burn.est ? ' (הערכה)' : ''}</span>
-          {burn.steps !== undefined && <div class="hl-bar"><i style={{ width: Math.min(100, (burn.steps / Math.max(1500, hbase?.steps ?? 8000)) * 100) + '%' }} /></div>}
         </div>
         {info.bonus > 0 && <span class="hl-pill num">+{info.bonus} ליעד</span>}
       </button>
@@ -391,8 +389,7 @@ export function TodayScreen() {
               <span class="num"><CountNum v={Math.abs(rem)} raw /></span>
             </Ring>
             <div style={{ fontSize: 14 }}>{m.name}</div>
-            <div class="ate num"><b style={{ color: m.color }}><CountNum v={eaten[m.k]} raw /></b> ג׳ אכלתי</div>
-            <div class="mu">{rem < 0 ? `מעל היעד (${target[m.k]})` : `מתוך ${target[m.k]} ג׳`}</div>
+            <div class="ate num"><b style={{ color: m.color }}><CountNum v={eaten[m.k]} raw /></b> <span class="mu">{rem < 0 ? `מעל היעד (${target[m.k]})` : `מתוך ${target[m.k]} ג׳`}</span></div>
           </button>
         );
       })}
@@ -410,8 +407,7 @@ export function TodayScreen() {
       {hlEl}
 
       <InboxStrip />
-      {date === today && <Nudges today={today} />}
-      {date === today && !off && <Ideas date={date} today={today} />}
+      {date === today && <Nudges today={today} fallback={!off ? <Ideas date={date} today={today} /> : null} />}
 
       {s.settings.show.water && (
         <div class="g wtr">
@@ -435,7 +431,7 @@ export function TodayScreen() {
         {orphan.length > 0 && group('__other', 'אחר')}
       </div>
       {canCopy && (
-        <button class="btn block" style={{ marginTop: 12 }} onClick={() => {
+        <button class="qa" onClick={() => {
           const n = actions.duplicateDay(yesterday, date);
           toast(`הועתקו ${n} מנות מאתמול`);
         }}><Copy /> העתק את אתמול</button>
@@ -444,7 +440,7 @@ export function TodayScreen() {
       {info.workouts.length > 0 && <div class="sec"><span>אימון</span></div>}
       {info.workouts.map((w) => <WorkoutCard w={w} key={w.id} />)}
 
-      {(!off || !!s.summaries[date]) && <button class="g sumrow" onClick={() => setUi({ summary: date })}>
+      {((!off && info.entries.length > 0) || !!s.summaries[date]) && <button class="g sumrow" onClick={() => setUi({ summary: date })}>
         <Sparkles />
         <span class="tx"><b>סיכום {date === today ? 'היום' : 'היום הזה'}</b><small>{s.summaries[date] ? s.summaries[date].text.replace(/[*#]/g, '').replace(/[\r\n\t ]+/g, ' ').trim().slice(0, 60) + '…' : 'אכילה, אימון, מה לשפר ומה לעשות מחר'}</small></span>
         <ChevronLeft />
@@ -466,19 +462,17 @@ export function TodayScreen() {
           </div>
         );
       })}
-      {connected && (
+      {connected && (dayEv.timed.length > 0 || dayEv.allDay.length > 0) && (
         <>
           <div class="sec">
             <span>ביומן שלך</span>
             <button class="syncb" onClick={() => void doSync()} aria-label="סנכרן יומן"><RefreshCw class={busy ? 'spin' : ''} />{busy ? 'מסנכרן…' : agoTxt}</button>
           </div>
-          {dayEv.timed.length > 0 || dayEv.allDay.length > 0
-            ? <EventList timed={dayEv.timed} allDay={dayEv.allDay} isToday={date === today} />
-            : <div class="g card mu" style={{ textAlign: 'center' }}>אין אירועים ביומן ליום הזה</div>}
+          <EventList timed={dayEv.timed} allDay={dayEv.allDay} isToday={date === today} />
         </>
       )}
       {info.workouts.length === 0 && (
-        <button class="btn block" style={{ marginTop: 12 }} onClick={() => setUi({ workoutSheet: { date } })}><Dumbbell /> הוסף אימון ליום הזה</button>
+        <button class="qa" onClick={() => setUi({ workoutSheet: { date } })}><Dumbbell /> הוסף אימון ליום הזה</button>
       )}
 
       {needBackup && (

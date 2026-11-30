@@ -1246,3 +1246,12 @@ body.fx .hlc:active{transform:scale(.97)}
 .trn{font-size:14.5px;line-height:1.6;margin-top:10px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.08)}
 .wsvg{margin-top:6px;overflow:visible}
 body.fx .tile:active{transform:scale(.97)}
+
+/* פעולה שקטה: קישור במקום כפתור גדול */
+.qa{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 10px;margin-top:6px;color:var(--mu);font-size:14.5px}
+.qa svg{width:17px;height:17px;color:var(--accent)}
+.qa:active{opacity:.6}
+
+.hd .dsub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.hd .dsub span{white-space:nowrap}
+.hd .plc{font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--mu)}
