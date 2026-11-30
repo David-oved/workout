@@ -1212,3 +1212,37 @@ body.fx .hlc:active{transform:scale(.97)}
 .hl-bars .hb span{font-size:11px;color:var(--mu2)}
 
 .hlc .hl-sub{font-size:12px;color:var(--mu2)}
+
+/* מסך ההתקדמות: אריחי מגמה וגרף אחד ברור */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:right;padding:13px 14px 12px;border-radius:24px;border:.5px solid transparent;min-width:0}
+.tile.on{border-color:rgba(92,225,168,.55);background:linear-gradient(180deg,rgba(92,225,168,.10),rgba(92,225,168,.02))!important}
+.tile .tl{font-size:13px;color:var(--mu)}
+.tile .tv{font-size:28px;font-weight:650;letter-spacing:-.3px;line-height:1.1}
+.tile .tv small{font-size:13px;font-weight:400;color:var(--mu);margin-inline-start:4px}
+.td{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;line-height:1.3;color:var(--mu)}
+.td svg{width:14px;height:14px;flex:none}
+.td.good{color:#5CE1A8}
+.td.bad{color:#F5C26B}
+.tst{font-size:12px;border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.07);color:var(--mu)}
+.tst.good{background:rgba(92,225,168,.14);color:#5CE1A8}
+.tst.warn{background:rgba(245,194,107,.15);color:#F5C26B}
+.trc .rng{display:inline-flex;background:rgba(255,255,255,.07);border-radius:999px;padding:3px}
+.trc .rng button{font-size:12.5px;padding:5px 12px;border-radius:999px;color:var(--mu)}
+.trc .rng button.on{background:rgba(92,225,168,.2);color:var(--accent)}
+.trh{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 8px;margin-bottom:2px}
+.trh b{font-size:32px;font-weight:650;letter-spacing:-.4px}
+.trs{font-size:13px;margin-bottom:8px}
+.trbars{display:flex;gap:6px;height:128px;align-items:flex-end;margin-top:10px}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+.tbt{position:relative;width:100%;height:100px;display:flex;align-items:flex-end}
+.tbf{width:100%;border-radius:8px 8px 4px 4px;background:var(--accent);transition:height .6s var(--spring)}
+.tbk{position:absolute;left:-2px;right:-2px;height:0;border-top:1.5px dashed rgba(255,255,255,.5)}
+.tbv{position:absolute;left:0;right:0;text-align:center;font-size:10.5px;color:var(--mu)}
+.tb.off .tbf{background:rgba(255,255,255,.2)!important}
+.tb>span{font-size:11px}
+.trl{font-size:12px;margin-top:8px}
+.trn{font-size:14.5px;line-height:1.6;margin-top:10px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.08)}
+.wsvg{margin-top:6px;overflow:visible}
+body.fx .tile:active{transform:scale(.97)}
