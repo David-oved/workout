@@ -340,10 +340,10 @@ export function TodayScreen() {
   const hlMenu = () => {
     const items: MenuItem[] = [{ label: 'סנכרן עכשיו', icon: <RefreshCw />, run: () => void syncHealth(true).then((ok) => toast(ok ? 'הנתונים עודכנו' : 'הסנכרון נכשל')) }];
     if (aiReady() && burn) {
-      const hint = `[CONTEXT] He long-pressed the movement card. Date ${date}: steps ${burn.steps ?? 'unknown'}, active energy ${burn.active} kcal${burn.est ? ' (estimated from steps, no watch)' : ''}, total burn so far about ${burn.total} kcal, eaten ${Math.round(eaten.k)} kcal, today's target ${Math.round(target.k)} kcal${info.bonus ? ` (includes +${info.bonus} kcal for movement above his usual)` : ''}. Be brief and practical.`;
+      const hint = `[CONTEXT] He long-pressed the movement card. Date ${date}: steps ${burn.steps ?? 'unknown'}, active energy ${burn.active} kcal${burn.est ? ' (estimated from steps, no watch)' : ''}, expected total burn for the full day about ${burn.total} kcal (resting for the whole day plus the movement so far), eaten ${Math.round(eaten.k)} kcal, today's target ${Math.round(target.k)} kcal${info.bonus ? ` (includes +${info.bonus} kcal for movement above his usual)` : ''}. Be brief and practical.`;
       items.push({ ai: true, icon: <Sparkles />, label: 'מה זה אומר על היום שלי?', run: () => askAi('מה אתה אומר על התנועה והשריפה שלי היום ביחס למה שאכלתי?', { hint, date }) });
     }
-    openMenu('תנועה', items, burn ? `שרפת בערך ${fmt(burn.total)} קל׳` : undefined);
+    openMenu('תנועה', items, burn ? `שריפה ליום כ-${fmt(burn.total)} קל׳` : undefined);
   };
   const hlEl = hcfg?.on ? (
     burn ? (
@@ -351,7 +351,7 @@ export function TodayScreen() {
         <div class="hl-ic"><Footprints /></div>
         <div class="hl-tx">
           {burn.steps !== undefined ? <b class="num">{fmt(burn.steps)}<small>צעדים</small></b> : <b class="num">{fmt(burn.active)}<small>קל׳ בתנועה</small></b>}
-          <span class="mu num">שרפת כ-{fmt(burn.total)} קל׳{burn.partial ? ' עד כה' : ''}</span>
+          <span class="mu num">{burn.partial ? 'שריפה צפויה היום' : 'שרפת'} כ-{fmt(burn.total)} קל׳ · {fmt(burn.active)} מתנועה</span>
           {burn.steps !== undefined && <div class="hl-bar"><i style={{ width: Math.min(100, (burn.steps / Math.max(1500, hbase?.steps ?? 8000)) * 100) + '%' }} /></div>}
         </div>
         {info.bonus > 0 && <span class="hl-pill num">+{info.bonus} ליעד</span>}

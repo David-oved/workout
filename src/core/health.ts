@@ -61,13 +61,13 @@ export function adjustOf(s: State, date: string): number {
   return extra < 30 ? 0 : Math.min(600, Math.round(extra / 10) * 10);
 }
 
-/** כמה שרפת: מנוחה + תנועה. להיום, המנוחה היא החלק היחסי של היממה עד עכשיו */
+/** שרפה ליום: מנוחה ועיכול (ליממה שלמה, גם להיום, כדי שהמספר לא יראה נמוך בבוקר או גבוה בלי תנועה) + התנועה שנצברה עד עכשיו. להיום זה צפי שעולה ככל שזזים */
 export function burnOf(s: State, date: string, now = new Date()): { rest: number; active: number; total: number; est: boolean; steps?: number; partial: boolean } | null {
   const a = activeOf(s, date);
   if (!a) return null;
   const partial = date === calToday();
-  const frac = partial ? Math.min(1, (now.getHours() * 60 + now.getMinutes()) / 1440) : 1;
-  const rest = Math.round(restKcal(s) * LIVING * frac);
+  void now;
+  const rest = Math.round(restKcal(s) * LIVING);
   return { rest, active: a.k, total: rest + a.k, est: a.est, steps: s.health[date]?.steps, partial };
 }
 

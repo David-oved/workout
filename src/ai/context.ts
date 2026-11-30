@@ -24,7 +24,7 @@ export function buildAppData(date: string): string {
   out.push(`eaten: ${info.eaten.k} kcal, protein ${info.eaten.p}g, carbs ${info.eaten.c}g, fat ${info.eaten.f}g. Targets today: ${info.target.k} kcal, protein ${info.target.p}g, carbs ${info.target.c}g, fat ${info.target.f}g.${info.bonus ? ` The target already includes +${info.bonus} kcal because he moved more than usual today.` : ''}`);
   if (s.settings.health?.on) {
     const b = burnOf(s, date);
-    if (b) out.push(`movement (from his phone health data): ${b.steps !== undefined ? `${b.steps} steps, ` : ''}active energy ${b.active} kcal${b.est ? ' (estimated from steps, he has no watch)' : ''}; total burn ${b.partial ? 'so far today' : 'that day'} about ${b.total} kcal (resting and daily living ${b.rest}). All burn numbers are estimates.`);
+    if (b) out.push(`movement (from his phone health data): ${b.steps !== undefined ? `${b.steps} steps, ` : ''}active energy ${b.active} kcal${b.est ? ' (estimated from steps, he has no watch)' : ''}; total burn ${b.partial ? 'expected for the full day (whole-day resting energy plus movement so far, it grows as he moves)' : 'that day'} about ${b.total} kcal (resting and daily living ${b.rest}). All burn numbers are estimates.`);
   }
 
   if (ai.shareData) {
