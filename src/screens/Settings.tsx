@@ -339,14 +339,24 @@ function SettingsBody() {
           const bs = baselineOf(s, todayKey(set.resetHour));
           const copy = async (v: string, msg: string) => { try { await navigator.clipboard.writeText(v); toast(msg); } catch { toast('ההעתקה נכשלה'); } };
           // נבנה ברגע ההעתקה, כדי שהכתובת תמיד תהיה העדכנית (גם אחרי יצירת כתובת חדשה)
-          const makePrompt = () => `Build me an iPhone Shortcut named "Send Health" in the Shortcuts app. Use exactly these actions, in this order:
-1. "Find Health Samples" where Type is Steps and Start Date is today. Then "Calculate Statistics" on the result: Sum.
-2. "Find Health Samples" where Type is Active Energy and Start Date is today. Then "Calculate Statistics" on the result: Sum. (If I have no Apple Watch this may return nothing; that is fine, keep going.)
-3. "Format Date" on Current Date, with Date Format set to Custom and the format string yyyy-MM-dd.
-4. "Get Contents of URL" with Method GET. Use this exact URL, and insert the three variables where the parentheses are (the formatted date, the steps Sum, the active energy Sum), without the parentheses:
-${healthUrl()}?day=(formatted date)&steps=(steps sum)&active=(active energy sum)
-5. "Show Notification" showing the result of step 4.
-Do not add any other actions, and do not change the URL. When it is built, tell me how to make it run automatically every day at 21:00 and again at 23:55 using a Personal Automation (Time of Day) with "Run Immediately" and "Notify When Run" turned off.`;
+          const makePrompt = () => `Shortcut: "Send Health" (build it by hand, the Shortcuts AI cannot create Health actions)
+
+1. Shortcuts > + (new shortcut). Add the action "Find Health Samples".
+   - Add Filter: Type = Steps
+   - Add Filter: Start Date = Today
+   - If there is a "Limit" option, turn it off.
+2. Add "Calculate Statistics". Change the operation from Average to Sum. The input is the previous result (automatic).
+3. Add "Current Date", then "Format Date" (input: Current Date). Date Format = Custom, format text: yyyy-MM-dd
+4. Add a "Text" action and type exactly this, then insert the two variables from the variable bar above the keyboard:
+   ${healthUrl()}?day=[Formatted Date]&steps=[Statistics]
+   ([Formatted Date] = the output of Format Date, [Statistics] = the output of Calculate Statistics. They must be real variables, not typed text.)
+5. Add "Get Contents of URL". For the URL choose the variable "Text" (step 4). Method stays GET.
+6. Add "Show Result" (optional, shows the confirmation).
+7. Run it once and allow access to Health. The result should start with a check mark and the number of steps.
+
+Automation (runs by itself): Shortcuts > Automation > + > Time of Day > 21:00 > Daily > Run Shortcut: Send Health > choose "Run Immediately" (not "Ask Before Running"). Add a second one for 23:55.
+
+Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Active Energy, Start Date = Today) + "Calculate Statistics" (Sum), and append &active=[Statistics 2] to the Text in step 4.`;
           return (
             <>
               <div class="g rows">
@@ -393,16 +403,17 @@ Do not add any other actions, and do not change the URL. When it is built, tell 
                     <summary><b>שליחת צעדים וקלוריות</b><small>קיצור אחד שרץ לבד כל יום</small></summary>
                     <pre class="adet" style={{ direction: 'ltr', textAlign: 'left', whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 11.5, margin: 0 }}>{healthUrl()}</pre>
                     <div style={{ display: 'flex', gap: 8, margin: '10px 0 8px', flexWrap: 'wrap' }}>
-                      <button class="btn primary sm" onClick={() => void copy(makePrompt(), 'ההוראות הועתקו')}>העתק הוראות לבניית הקיצור</button>
+                      <button class="btn primary sm" onClick={() => void copy(makePrompt(), 'ההוראות הועתקו')}>העתק הוראות מלאות (עם הכתובת)</button>
                       <button class="btn sm" onClick={() => void copy(healthUrl(), 'הכתובת הועתקה')}>העתק כתובת</button>
                     </div>
                     <ol>
-                      <li>בקיצורים: + לקיצור חדש, שם ״שלח בריאות״.</li>
-                      <li><b>״מצא דגימות בריאות״</b>: סוג <b>צעדים</b>, תאריך התחלה <b>הוא היום</b>. אחריה <b>״חשב סטטיסטיקה״</b>: סכום.</li>
-                      <li>אותו דבר עם <b>״אנרגיה פעילה״</b> (רק אם יש לך שעון. בלי שעון האפליקציה מעריכה קלוריות מהצעדים).</li>
-                      <li><b>״עיצוב תאריך״</b> לתאריך הנוכחי, פורמט מותאם: <b>yyyy-MM-dd</b>.</li>
-                      <li><b>״קבל תוכן של כתובת URL״</b> (GET) עם הכתובת מכאן ואחריה <b>?day=</b>תאריך<b>&steps=</b>סכום הצעדים<b>&active=</b>סכום האנרגיה.</li>
-                      <li>בפעם הראשונה iPhone ישאל אם לאפשר גישה לנתוני בריאות: לאשר.</li>
+                      <li>בקיצורים: + לקיצור חדש, שם ״שלח בריאות״. <b>את ה-AI של אפל לא משתמשים</b>, הוא לא מכיר את פעולות הבריאות.</li>
+                      <li><b>Find Health Samples</b>: סינון <b>Type = Steps</b> וסינון <b>Start Date = Today</b>. אם יש Limit, לכבות.</li>
+                      <li><b>Calculate Statistics</b>: להחליף מ-Average ל-<b>Sum</b>.</li>
+                      <li><b>Current Date</b> ואחריה <b>Format Date</b>: Custom, <b>yyyy-MM-dd</b>.</li>
+                      <li><b>Text</b> עם הכתובת שלמעלה ואחריה <b>?day=</b>[Formatted Date]<b>&steps=</b>[Statistics], כשהסוגריים הם משתנים משורת המשתנים שמעל המקלדת.</li>
+                      <li><b>Get Contents of URL</b> עם המשתנה Text (GET), ואחריה <b>Show Result</b>.</li>
+                      <li>מריצים פעם אחת ומאשרים גישה לבריאות. אמורה לחזור תשובה שמתחילה ב-״נשמר ✓״.</li>
                     </ol>
                     <div class="mu">להפעלה אוטומטית: בלשונית ״אוטומציה״ ← + ← ״שעה ביום״ ← 21:00 ← ״הפעל קיצור״ ← ״הפעל מיד״ וכיבוי ״הודע כשפועל״. כדאי עוד אחת ב-23:55 כדי לסגור את היום.</div>
                   </details>
