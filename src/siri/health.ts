@@ -2,6 +2,8 @@ import { store, update } from '../core/state';
 import { PUSH_URL } from '../push/config';
 import type { HealthDay } from '../core/types';
 import { createStore } from '../core/store';
+import { toast } from '../ui/ui';
+import { todayKey } from '../core/dates';
 
 /**
  * נתוני בריאות: קיצור באייפון קורא צעדים ואנרגיה פעילה מאפליקציית "בריאות" ושולח ל-Worker (/hput),
@@ -37,7 +39,13 @@ export async function syncHealth(manual = false): Promise<boolean> {
       next[d] = { ...(steps !== undefined ? { steps } : {}), ...(active !== undefined ? { active } : {}), at: typeof v.at === 'number' ? v.at : Date.now() };
       changed++;
     }
-    if (changed) update((s) => ({ ...s, health: next }));
+    if (changed) {
+      const day = todayKey(0);
+      const before = cur[day]?.steps, after = next[day]?.steps;
+      update((s) => ({ ...s, health: next }));
+      // הקיצור הרגע רץ והאפליקציה פתוחה: אישור קטן שהמספר התעדכן
+      if (!manual && before !== undefined && after !== undefined && after > before) toast(`הצעדים התעדכנו: ${after.toLocaleString('en-US')}`);
+    }
     healthState.set({ busy: false, at: Date.now(), msg: manual ? (changed ? 'התקבלו נתונים חדשים' : Object.keys(j.days ?? {}).length ? 'הכל מעודכן' : 'עוד לא הגיע שום נתון מהקיצור') : '' });
     return true;
   } catch {
@@ -46,13 +54,16 @@ export async function syncHealth(manual = false): Promise<boolean> {
   } finally { busy = false; }
 }
 
+/** כשהאפליקציה פתוחה: בדיקה כל 10 שניות (קריאה אחת קטנה), וכל פעם שחוזרים אליה. הצעדים מופיעים תוך שניות מהרגע שהקיצור רץ */
 export function startHealthSync() {
-  void syncHealth();
-  let last = Date.now();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    // חוזרים לאפליקציה: מרעננים אם עברו כמה דקות
-    if (Date.now() - last > 2 * 60_000) { last = Date.now(); void syncHealth(); }
-  });
-  setInterval(() => { if (document.visibilityState === 'visible') { last = Date.now(); void syncHealth(); } }, 10 * 60_000);
+  let lastAt = 0;
+  const go = () => {
+    if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
+    lastAt = Date.now();
+    void syncHealth();
+  };
+  go();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
+  window.addEventListener('online', go);
+  setInterval(() => { if (Date.now() - lastAt >= 9_000) go(); }, 10_000);
 }
