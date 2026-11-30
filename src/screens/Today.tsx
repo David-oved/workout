@@ -343,7 +343,7 @@ export function TodayScreen() {
       const hint = `[CONTEXT] He long-pressed the movement card. Date ${date}: steps ${burn.steps ?? 'unknown'}, active energy ${burn.active} kcal${burn.est ? ' (estimated from steps, no watch)' : ''}, burned so far about ${burn.total} kcal (${burn.rest} resting/daily living + ${burn.active} movement), expected for the full day about ${burn.full}, eaten ${Math.round(eaten.k)} kcal, today's target ${Math.round(target.k)} kcal${info.bonus ? ` (includes +${info.bonus} kcal for movement above his usual)` : ''}. Be brief and practical.`;
       items.push({ ai: true, icon: <Sparkles />, label: 'מה זה אומר על היום שלי?', run: () => askAi('מה אתה אומר על התנועה והשריפה שלי היום ביחס למה שאכלתי?', { hint, date }) });
     }
-    openMenu('תנועה', items, burn ? `נשרפו כ-${fmt(burn.total)} קל׳, ${fmt(burn.active)} מהם בתנועה` : undefined);
+    openMenu('תנועה', items, burn ? `נשרפו בתנועה כ-${fmt(burn.active)} קל׳` : undefined);
   };
   const hlEl = hcfg?.on ? (
     burn ? (
@@ -351,8 +351,7 @@ export function TodayScreen() {
         <div class="hl-ic"><Footprints /></div>
         <div class="hl-tx">
           {burn.steps !== undefined ? <b class="num">{fmt(burn.steps)}<small>צעדים</small></b> : <b class="num">{fmt(burn.active)}<small>קל׳ בתנועה</small></b>}
-          <span class="mu num">{burn.partial ? 'נשרפו עד עכשיו' : 'שרפת'} כ-{fmt(burn.total)} קל׳</span>
-          <span class="mu num hl-sub">מזה {fmt(burn.active)} בתנועה, השאר מנוחה ועיכול</span>
+          <span class="mu num">נשרפו בתנועה כ-{fmt(burn.active)} קל׳{burn.est ? ' (הערכה)' : ''}</span>
           {burn.steps !== undefined && <div class="hl-bar"><i style={{ width: Math.min(100, (burn.steps / Math.max(1500, hbase?.steps ?? 8000)) * 100) + '%' }} /></div>}
         </div>
         {info.bonus > 0 && <span class="hl-pill num">+{info.bonus} ליעד</span>}
