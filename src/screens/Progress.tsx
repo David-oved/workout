@@ -21,7 +21,7 @@ interface Delta { dir: 'up' | 'down' | 'same' | 'none'; text: string; good: bool
 /** מספר קצר לעמודה: 2,720 ← 2.7K */
 const cmpN = (v: number) => (v >= 10000 ? Math.round(v / 1000) + 'K' : v >= 1000 ? Math.round(v / 100) / 10 + 'K' : String(Math.round(v)));
 const dm = (d: string) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
-const NONE: Trend = { cur: null, prev: null, n: 0, pct: null, targetAvg: null };
+const NONE: Trend = { cur: null, prev: null, n: 0, pct: null, targetAvg: null, offset: 0 };
 
 /** שינוי מול השבוע שלפני, במילים. goodUp: האם עלייה היא דבר טוב (null = לא שופטים) */
 function deltaOf(t: Trend, goodUp: boolean | null): Delta {
@@ -89,10 +89,12 @@ export function ProgressScreen() {
 
   // ---- הגרף הגדול לפי מה שנבחר ----
   const mm = m === 'w' ? null : m;
+  const off0 = (mm === 'k' ? tk : mm === 'p' ? tp : mm === 'steps' ? ts : null)?.offset ?? tk.offset;
+  const weekName = off0 ? 'שבוע שעבר' : 'השבוע';
   const items = mm
     ? range === 'w'
-      ? series(s, today, mm).map((p) => ({ label: DAY_SHORT[dow(p.d)], v: p.v, target: p.target ?? null, off: !!p.off, today: !!p.today }))
-      : monthBars(s, today, mm).map((p, i) => ({ label: p.label, v: p.v, target: p.target, off: false, today: i === 3 }))
+      ? series(s, today, mm, off0).map((p) => ({ label: p.today ? 'היום' : DAY_SHORT[dow(p.d)], v: p.v, target: p.target ?? null, off: !!p.off, today: !!p.today, fut: !!p.future }))
+      : monthBars(s, today, mm).map((p, i) => ({ label: p.label, v: p.v, target: p.target, off: false, today: i === 3, fut: false }))
     : [];
   const maxV = Math.max(1, ...items.map((i) => i.v ?? 0), ...items.map((i) => i.target ?? 0)) * 1.1;
   const BARH = 78;
@@ -181,7 +183,7 @@ export function ProgressScreen() {
         <button class="g ib" aria-label="הגדרות" onClick={() => setUi({ settingsOpen: true })}><Cog /></button>
       </div>
 
-      <div class="sec" style={{ marginTop: 4 }}><span>7 הימים האחרונים</span></div>
+      <div class="sec" style={{ marginTop: 4 }}><span>{tk.offset ? 'שבוע שעבר' : 'השבוע'} · ראשון עד שבת, ימים שהסתיימו</span></div>
       <div class="tiles">
         {tiles.map((t) => (
           <button class={'g tile' + (m === t.id ? ' on' : '')} key={t.id} onClick={() => setM(t.id)} aria-pressed={m === t.id}>
@@ -196,7 +198,7 @@ export function ProgressScreen() {
       <div class="g card trc">
         <div class="ch"><b>{title}</b>{mm && (
           <span class="rng">
-            <button class={range === 'w' ? 'on' : ''} onClick={() => setRange('w')}>7 ימים</button>
+            <button class={range === 'w' ? 'on' : ''} onClick={() => setRange('w')}>{weekName}</button>
             <button class={range === 'm' ? 'on' : ''} onClick={() => setRange('m')}>4 שבועות</button>
           </span>
         )}</div>
@@ -204,7 +206,7 @@ export function ProgressScreen() {
         {mm && (
           <>
             <div class="trh">
-              <b class="num">{cur?.cur != null ? fmt(cur.cur) : '—'}</b><span class="mu">{unit}, ממוצע</span>
+              <b class="num">{cur?.cur != null ? fmt(cur.cur) : '—'}</b><span class="mu">{unit}, ממוצע {weekName}</span>
               <DeltaChip d={deltaOf(cur ?? NONE, mm === 'k' ? (grow ? true : cut ? false : null) : true)} />
             </div>
             {target ? <div class="mu trs num">היעד שלך: {fmt(target)} {m === 'k' ? 'קל׳' : 'ג׳'} ביום</div> : null}
@@ -213,12 +215,13 @@ export function ProgressScreen() {
                 {items.map((it, idx) => {
                   const h = it.v ? Math.max(4, (it.v / maxV) * BARH) : 0;
                   return (
-                    <div class={'tb' + (it.off ? ' off' : '')} key={idx}>
+                    <div class={'tb' + (it.off ? ' off' : '') + (it.fut ? ' fut' : '')} key={idx}>
                       <div class="tbt">
                         {it.v !== null && <small class="tbv num" style={{ bottom: h + 3 }}>{cmpN(it.v)}</small>}
-                        <div class="tbf" style={{ height: h, background: it.v ? barColor(it.v, it.target) : undefined, opacity: it.today && range === 'w' ? 0.55 : 1 }} />
+                        <div class="tbf" style={{ height: h, background: it.v ? (it.today && range === 'w' ? 'var(--accent)' : barColor(it.v, it.target)) : undefined, opacity: it.today && range === 'w' ? 0.5 : 1 }} />
                         {it.target && !it.off && <div class="tbk" style={{ bottom: (it.target / maxV) * BARH }} />}
                         {it.off && <small class="bc-off">חופש</small>}
+                        {it.fut && <i class="tbd" />}
                       </div>
                       <span class="mu" style={{ color: it.today ? 'var(--accent)' : undefined }}>{it.label}</span>
                     </div>
@@ -226,7 +229,7 @@ export function ProgressScreen() {
                 })}
               </div>
             ) : <div class="emp">עוד אין נתונים להצגה. ברגע שיהיו, הגרף יתמלא.</div>}
-            {mm !== 'steps' && <div class="mu trl">הקו המקווקו הוא היעד. עמודה ירוקה: קרוב ליעד. כתומה: רחוק ממנו.</div>}
+            {mm !== 'steps' && <div class="mu trl">הקו המקווקו הוא היעד. עמודה ירוקה: קרוב ליעד. כתומה: רחוק ממנו. היום (בהיר) עוד לא נגמר.</div>}
             {insight && <div class="trn">{insight}</div>}
             {m === 'k' && balText && <div class="trn" style={{ marginTop: 8 }}>{balText}</div>}
           </>

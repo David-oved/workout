@@ -1255,3 +1255,6 @@ body.fx .tile:active{transform:scale(.97)}
 .hd .dsub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .hd .dsub span{white-space:nowrap}
 .hd .plc{font-size:12px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--mu)}
+
+.tb.fut>span{opacity:.4}
+.tbd{position:absolute;left:30%;right:30%;bottom:0;height:0;border-top:1.5px dotted rgba(255,255,255,.18)}
