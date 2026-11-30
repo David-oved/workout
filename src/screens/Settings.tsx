@@ -351,10 +351,10 @@ function SettingsBody() {
    ${healthUrl()}?day=[Formatted Date]&steps=[Statistics]
    ([Formatted Date] = the output of Format Date, [Statistics] = the output of Calculate Statistics. They must be real variables, not typed text.)
 5. Add "Get Contents of URL". For the URL choose the variable "Text" (step 4). Method stays GET.
-6. Add "Show Result" (optional, shows the confirmation).
+6. Add "Show Result" (only for the first test run; delete it before using the automations).
 7. Run it once and allow access to Health. The result should start with a check mark and the number of steps.
 
-Automation (runs by itself): Shortcuts > Automation > + > Time of Day > 21:00 > Daily > Run Shortcut: Send Health > choose "Run Immediately" (not "Ask Before Running"). Add a second one for 23:55.
+Automation (runs by itself, 5 times a day): Shortcuts > Automation > + > Time of Day > 09:00 > Daily > Run Shortcut: Send Health > choose "Run Immediately" (not "Ask Before Running") and turn off "Notify When Run". One automation can only have one time, so create five of them: 09:00, 13:00, 17:00, 21:00 and 23:55 (the last one closes the day). Before creating them, delete the "Show Result" action from the shortcut so it runs silently.
 
 Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Active Energy, Start Date = Today) + "Calculate Statistics" (Sum), and append &active=[Statistics 2] to the Text in step 4.`;
           return (
@@ -415,7 +415,7 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
                       <li><b>Get Contents of URL</b> עם המשתנה Text (GET), ואחריה <b>Show Result</b>.</li>
                       <li>מריצים פעם אחת ומאשרים גישה לבריאות. אמורה לחזור תשובה שמתחילה ב-״נשמר ✓״.</li>
                     </ol>
-                    <div class="mu">להפעלה אוטומטית: בלשונית ״אוטומציה״ ← + ← ״שעה ביום״ ← 21:00 ← ״הפעל קיצור״ ← ״הפעל מיד״ וכיבוי ״הודע כשפועל״. כדאי עוד אחת ב-23:55 כדי לסגור את היום.</div>
+                    <div class="mu">להפעלה אוטומטית 5 פעמים ביום: מוחקים את Show Result מהקיצור, ואז בלשונית Automation ← + ← Time of Day ← שעה ← Run Shortcut ← Run Immediately וכיבוי Notify When Run. אוטומציה אחת יכולה לרוץ רק בשעה אחת, ולכן יוצרים חמש: 09:00, 13:00, 17:00, 21:00 ו-23:55 (האחרונה סוגרת את היום).</div>
                   </details>
                   <div class="note">כל המספרים הם הערכות. השרפה במנוחה מחושבת מהגובה, הגיל והמשקל האחרון שלך, ולכן כדאי לעדכן משקל מדי פעם.</div>
                 </>
