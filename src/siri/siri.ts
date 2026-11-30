@@ -6,6 +6,7 @@ import { store } from '../core/state';
 import { applyServerResult, kickInbox, prepareInbox } from './prepare';
 import { clearServerConfig, startCfgSync, syncServerConfig } from './cfg';
 import { startStatusSync } from './status';
+import { startHealthSync } from './health';
 import { set } from 'idb-keyval';
 import { fileToJpeg } from '../ai/image';
 import type { AiItem } from '../ai/pure';
@@ -150,6 +151,7 @@ export function startSiri() {
   void syncInbox();
   startCfgSync();
   startStatusSync();
+  startHealthSync();
   // פריטים שהניתוח המקומי שלהם נקטע (האפליקציה נסגרה באמצע) או שהמתינו להשהיה: ממשיכים בסדר הנכון
   for (const it of [...store.get().inbox].sort((a, b) => a.ts - b.ts)) if (!it.status || it.status === 'busy' || (it.status === 'queued' && !it.srv)) prepareInbox(it);
   const wake = () => { if (document.visibilityState === 'visible') { failures = 0; void syncInbox(); kickInbox(); } };

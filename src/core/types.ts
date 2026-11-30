@@ -104,6 +104,8 @@ export interface Settings {
   resetHour: number;
   /** ימים בשבוע (0 = ראשון) שלא סופרים בהם אוכל, למשל שישי ושבת */
   offDays: number[];
+  /** צעדים ואנרגיה מאפליקציית בריאות (דרך קיצורים): הצגה, והתאמת היעד לפי תנועה */
+  health: { on: boolean; adjust: boolean; eatBack: number };
   cal: { enabled: boolean; feedId: string; alertMin: number };
   remind: Remind;
   /** מה מוצג ואיך: מים (כבוי כברירת מחדל), אנימציות והפתעות, ומנוחה בין סטים (0 = בלי טיימר) */
@@ -127,6 +129,8 @@ export interface InboxLine { name: string; label: string; k: number }
 export interface InboxCard { src: 'db' | 'ai'; items: TItem[]; lines: InboxLine[]; k: number; p: number; c: number; f: number; note?: string }
 export interface InboxItem { id: string; text: string; ts: number; status?: 'queued' | 'busy' | 'ready' | 'fail'; card?: InboxCard; hasImg?: boolean; thumb?: string; failWhy?: string; srv?: boolean; tries?: number; retryAt?: number; slot?: string }
 
+export interface HealthDay { steps?: number; active?: number; at: number }
+
 export interface State {
   schema: number;
   settings: Settings;
@@ -144,6 +148,8 @@ export interface State {
   water: Record<string, number>; // מ״ל לפי תאריך
   /** שינוי ידני לתאריך בודד: true = סופרים בכל זאת, false = לא סופרים */
   dayOverride: Record<string, boolean>;
+  /** נתוני בריאות לפי תאריך: צעדים, ואנרגיה פעילה בקלוריות אם יש שעון */
+  health: Record<string, HealthDay>;
   inbox: InboxItem[]; // הודעות שהגיעו מ-Siri
   hiddenTiles: string[]; // אריחים שהסתרת ממסך ההוספה
   meta: { createdAt: number; lastBackup?: number; onboarded?: boolean };

@@ -3,6 +3,7 @@ import { dayInfo } from '../core/calc';
 import { DAY_NAMES, addDays, dow, todayKey } from '../core/dates';
 import { dishPer100 } from '../core/meal';
 import { getFood } from '../data/foodDb';
+import { baselineOf, burnOf, restKcal, weekHealth } from '../core/health';
 
 /**
  * בונה את בלוק "נתוני האפליקציה" שנשלח ל-AI עם ההודעה האחרונה: פרופיל, יעדים, 14 הימים האחרונים,
@@ -20,7 +21,11 @@ export function buildAppData(date: string): string {
   out.push('[TODAY SO FAR]');
   if (!info.tracked) out.push('NOTE: this date is a NO-TRACKING day: he chose not to count food on it (for example a weekend or holiday). Do not coach on calories or targets for this date, do not say he is behind or ahead, and do not suggest what to eat to close the day. If he tells you what he ate, just help log it without judging.');
   out.push(`date ${date} (${DAY_NAMES[dow(date)]}); location ${info.place === 'dorm' ? 'dorm' : 'home'}; training ${info.training ? 'yes' : 'no'}.`);
-  out.push(`eaten: ${info.eaten.k} kcal, protein ${info.eaten.p}g, carbs ${info.eaten.c}g, fat ${info.eaten.f}g. Targets today: ${info.target.k} kcal, protein ${info.target.p}g, carbs ${info.target.c}g, fat ${info.target.f}g.`);
+  out.push(`eaten: ${info.eaten.k} kcal, protein ${info.eaten.p}g, carbs ${info.eaten.c}g, fat ${info.eaten.f}g. Targets today: ${info.target.k} kcal, protein ${info.target.p}g, carbs ${info.target.c}g, fat ${info.target.f}g.${info.bonus ? ` The target already includes +${info.bonus} kcal because he moved more than usual today.` : ''}`);
+  if (s.settings.health?.on) {
+    const b = burnOf(s, date);
+    if (b) out.push(`movement (from his phone health data): ${b.steps !== undefined ? `${b.steps} steps, ` : ''}active energy ${b.active} kcal${b.est ? ' (estimated from steps, he has no watch)' : ''}; total burn ${b.partial ? 'so far today' : 'that day'} about ${b.total} kcal (resting and daily living ${b.rest}). All burn numbers are estimates.`);
+  }
 
   if (ai.shareData) {
     const p = s.settings.profile;
@@ -40,6 +45,13 @@ export function buildAppData(date: string): string {
     if (offNames) out.push(`no-tracking weekdays (food is not counted on these days and they are left out of the stats below): ${offNames}.`);
     out.push(`last 14 days (kcal/protein; empty days omitted): ${days.join('; ') || 'no data yet'}.`);
     out.push(`weight log (recent): ${w.slice(-8).map((x) => `${x.date.slice(5)} ${x.kg}`).join('; ')}.`);
+    if (s.settings.health?.on) {
+      const hw = weekHealth(s, today, (d) => { const i = dayInfo(s, d); return i.tracked && i.entries.length ? i.eaten.k : null; });
+      const bs = baselineOf(s, today);
+      const steps = hw.days.filter((x) => x.steps !== null).map((x) => `${x.d.slice(5)} ${x.steps}`).join('; ');
+      if (steps) out.push(`steps last 7 days: ${steps}.${bs ? ` His usual: about ${Math.round(bs.steps)} steps and ${Math.round(bs.active)} active kcal a day.` : ''}`);
+      if (hw.avgBurn !== null && hw.avgEaten !== null) out.push(`last 7 days average: ate ${hw.avgEaten} kcal, burned about ${hw.avgBurn} kcal (resting and daily living ${Math.round(restKcal(s) * 1.2)} + movement), balance ${hw.bal! >= 0 ? '+' : ''}${hw.bal} kcal/day. Estimates, not measurements.`);
+    }
     const from = addDays(today, -14);
     const past = s.workouts.filter((x) => x.date >= from && x.date < today);
     const done = past.filter((x) => x.status === 'done').length;

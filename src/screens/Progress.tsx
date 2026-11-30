@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Settings as Cog, Scale, Check, Dumbbell, Sparkles, Trophy, TrendingUp } from 'lucide-preact';
+import { Settings as Cog, Scale, Check, Dumbbell, Sparkles, Trophy, TrendingUp, Footprints } from 'lucide-preact';
 import { store } from '../core/state';
 import { actions } from '../core/actions';
 import { dayInfo, fmt } from '../core/calc';
@@ -11,6 +11,7 @@ import { shiftTargets, weeklyReview } from '../core/review';
 import { e1rm } from '../data/exercises';
 import { hold, openMenu } from '../ui/actmenu';
 import { askAi as askAiHold } from '../ai/ask';
+import { weekHealth, baselineOf } from '../core/health';
 
 export function ProgressScreen() {
   const tab = ui.use((u) => u.tab);
@@ -81,6 +82,22 @@ export function ProgressScreen() {
     return [...best.entries()].sort((a, b) => b[1].date.localeCompare(a[1].date)).slice(0, 6);
   })();
 
+  // תנועה ושריפה: 7 הימים האחרונים מנתוני בריאות, מול מה שאכלת
+  const hcfg = s.settings.health;
+  const hw = hcfg?.on ? weekHealth(s, today, (d) => { const i = dayInfo(s, d); return i.tracked && i.entries.length ? i.eaten.k : null; }) : null;
+  const hasH = !!hw && hw.days.some((x) => x.steps !== null);
+  const hbase = hasH ? baselineOf(s, today) : null;
+  const MAXS = hw ? Math.max(10000, ...hw.days.map((x) => x.steps ?? 0)) : 10000;
+  const grow = goal > last.kg + 1, cut = goal < last.kg - 1;
+  const balText = (() => {
+    if (!hw || hw.bal === null) return 'כדי לראות את האיזון בין מה שאכלת למה ששרפת צריך כמה ימים עם נתונים משני הצדדים.';
+    const b = hw.bal, w = hw.kgWeek ?? 0;
+    const per = `${b >= 0 ? 'עודף' : 'גירעון'} של כ-${fmt(Math.abs(b))} קל׳ ליום, בערך ${w >= 0 ? '+' : '-'}${Math.abs(w).toFixed(1)} ק״ג בשבוע`;
+    if (grow && b < 150) return `${per}. אם המטרה מסה, כדאי להוסיף בערך ${fmt(Math.max(50, Math.round((300 - b) / 50) * 50))} קל׳ ביום.`;
+    if (cut && b > -150) return `${per}. אם המטרה חיטוב, כדאי להוריד בערך ${fmt(Math.max(50, Math.round((b + 300) / 50) * 50))} קל׳ ביום.`;
+    return `${per}.`;
+  })();
+
   const weekWorkouts = s.workouts.filter((w) => w.date >= ws && w.date <= addDays(ws, 6)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
   return (
@@ -119,6 +136,28 @@ export function ProgressScreen() {
         </div>
         <div class="mu" style={{ marginTop: 8 }}>הקו המקווקו הוא היעד של אותו יום{infos.some((i) => !i.tracked) ? '. ימי חופש לא נספרים בממוצע' : ''}</div>
       </div>
+
+      {hasH && hw && (
+        <div class="g card">
+          <div class="ch"><b><Footprints />תנועה ושריפה</b><span class="mu num">{hw.avgSteps !== null ? `ממוצע ${fmt(hw.avgSteps)} צעדים` : ''}</span></div>
+          <div class="hl-bars">
+            {hw.days.map((x) => (
+              <div class="hb" key={x.d}>
+                <i class={x.steps ? '' : 'no'} style={{ height: x.steps ? Math.max(4, (x.steps / MAXS) * 62) : 3, opacity: x.d === today ? 0.6 : 1 }} />
+                <span style={{ color: x.d === today ? 'var(--accent)' : undefined }}>{DAY_SHORT[dow(x.d)]}</span>
+              </div>
+            ))}
+          </div>
+          {hw.avgBurn !== null && hw.avgEaten !== null && (
+            <div class="hlw" style={{ marginTop: 12 }}>
+              <div class="rowl"><span>שרפת בממוצע</span><b class="num">{fmt(hw.avgBurn)} קל׳</b></div>
+              <div class="rowl"><span>אכלת בממוצע</span><b class="num">{fmt(hw.avgEaten)} קל׳</b></div>
+            </div>
+          )}
+          <div class="hl-note">{balText}</div>
+          {hbase && <div class="hl-note" style={{ marginTop: 6 }}>הרגיל שלך: בערך <b class="num">{fmt(Math.round(hbase.steps / 100) * 100)}</b> צעדים ביום.</div>}
+        </div>
+      )}
 
       <div class="g card">
         <div class="ch"><b>משקל</b><span class="mu num">{perWeek === null ? 'עוד אין מגמה' : `${perWeek >= 0 ? '+' : ''}${perWeek.toFixed(1)} ק״ג בשבוע`}</span></div>

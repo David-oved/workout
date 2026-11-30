@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { X, Mic, ChevronLeft, ChevronRight, User, Target, CalendarDays, CalendarPlus, Copy, Sparkles, Utensils, Sunrise, Download, Upload, RefreshCw, Plus, Minus, Trash, Info, Dumbbell, Bell } from 'lucide-preact';
+import { X, Mic, ChevronLeft, ChevronRight, User, Target, CalendarDays, CalendarPlus, Copy, Sparkles, Utensils, Sunrise, Download, Upload, RefreshCw, Plus, Minus, Trash, Info, Dumbbell, Bell, Footprints } from 'lucide-preact';
 import { store, update, defaultState } from '../core/state';
 import { actions } from '../core/actions';
 import { fmt, suggestTargets } from '../core/calc';
@@ -20,15 +20,17 @@ import { FullScreen, Sheet } from '../ui/components';
 import { exportBackup, importBackup } from '../core/backup';
 import { clearLog, fmtSnap, readLog, snapshot } from '../viewportLog';
 import { srvEnabled, setSrvEnabled } from '../siri/cfg';
+import { healthUrl, healthState, syncHealth } from '../siri/health';
+import { baselineOf } from '../core/health';
 import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
 import { APP_VERSION, BUILD_ID, updater, checkForUpdate, applyUpdate } from '../update/updater';
 import type { Macros, Profile, TargetKey } from '../core/types';
 
-type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'updates' | 'calendar' | 'gcal' | 'cals' | 'ai' | 'aimodels' | 'aiknow' | 'remind' | 'look' | 'siri' | 'ailog';
+type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'updates' | 'calendar' | 'gcal' | 'cals' | 'ai' | 'aimodels' | 'aiknow' | 'remind' | 'look' | 'siri' | 'ailog' | 'health';
 /** לאן חוזרים מכל מסך (ברירת מחדל: הגדרות) */
 const PARENT: Partial<Record<Page, Page>> = { aimodels: 'ai', aiknow: 'ai', ailog: 'ai', gcal: 'cals', calendar: 'cals' };
 const TITLES: Record<Page, string> = {
-  look: 'מראה והתנהגות', siri: 'Siri וקיצורים', ailog: 'יומן קריאות ל-AI',
+  look: 'מראה והתנהגות', health: 'תנועה ושריפה', siri: 'Siri וקיצורים', ailog: 'יומן קריאות ל-AI',
   home: 'הגדרות', profile: 'פרופיל', targets: 'יעדי תזונה', week: 'שבוע ואימונים', meals: 'ארוחות וימים', backup: 'גיבוי ושחזור', updates: 'עדכונים ואבחון', calendar: 'פיד לקריאה בלבד', gcal: 'Google Calendar', cals: 'יומנים וסנכרון', ai: 'AI תזונה', aimodels: 'מודלים וחשיבה', aiknow: 'ידע וזיכרון', remind: 'תזכורות והתראות',
 };
 const TARGETS: [TargetKey, string][] = [
@@ -224,6 +226,7 @@ function SettingsBody() {
             <div class="sec"><span>AI וקיצורים</span></div>
             <div class="g rows">
               <Row icon={<Sparkles />} title="AI תזונה (Gemini)" value={aiS.configured ? 'מחובר' : 'הערכת קלוריות מטקסט ותמונה'} badge={!aiS.configured} onClick={() => setPage('ai')} />
+              <Row icon={<Footprints />} title="תנועה ושריפה" value={set.health.on ? (Object.keys(s.health).length ? 'מחובר · צעדים וקלוריות מהטלפון' : 'מחכה לנתונים מהקיצור') : 'צעדים מאפליקציית בריאות, והיעד מתאים את עצמו'} badge={!set.health.on} onClick={() => setPage('health')} />
               <Row icon={<Mic />} title="Siri וקיצורים" value={siriOn ? `פעיל · ניתוח בשרת ${srvOn ? 'פעיל' : 'כבוי'}` : 'רשום ארוחה בקול או בתמונה'} badge={!siriOn} onClick={() => setPage('siri')} />
             </div>
 
@@ -323,6 +326,86 @@ function SettingsBody() {
                     <button class="btn block" style={{ marginTop: 10 }} onClick={() => { if (confirm('ליצור כתובת חדשה? הקיצורים הישנים יפסיקו לעבוד.')) rotateSiri(); }}>צור כתובת חדשה</button>
                   </div>
                   <div class="note">אנדרואיד: אותן כתובות עובדות עם אפליקציות כמו HTTP Shortcuts או Tasker (שליחת POST או GET לכתובת).</div>
+                </>
+              )}
+            </>
+          );
+        })()}
+
+        {page === 'health' && (() => {
+          const hs = healthState.use((x) => x);
+          const days = Object.keys(s.health).sort();
+          const lastDay = days.at(-1);
+          const bs = baselineOf(s, todayKey(set.resetHour));
+          const copy = async (v: string, msg: string) => { try { await navigator.clipboard.writeText(v); toast(msg); } catch { toast('ההעתקה נכשלה'); } };
+          const prompt = `בנה לי באפליקציית קיצורים באייפון קיצור בשם "שלח בריאות". הפעולות לפי הסדר:
+1. "מצא דגימות בריאות": סוג צעדים (Steps), תאריך התחלה "הוא היום". אחריה "חשב סטטיסטיקה": סכום.
+2. "מצא דגימות בריאות" שוב: סוג אנרגיה פעילה (Active Energy), תאריך התחלה "הוא היום". אחריה "חשב סטטיסטיקה": סכום. (בלי אפל ווטש אפשר לדלג על זה.)
+3. "עיצוב תאריך": התאריך הנוכחי, פורמט תאריך "מותאם אישית" עם הטקסט yyyy-MM-dd.
+4. "קבל תוכן של כתובת URL", שיטה GET, לכתובת הזו (הדבק את שלושת המשתנים בסוף במקום הסוגריים):
+${healthUrl()}?day=(התאריך המעוצב)&steps=(סכום הצעדים)&active=(סכום האנרגיה)
+5. "הצג התראה" עם התוצאה של פעולה 4.
+אל תוסיף פעולות אחרות. אחרי שסיימת, הסבר לי איך להפעיל אותו אוטומטית כל יום ב-21:00 וב-23:55 באוטומציה אישית (שעה ביום) עם "הפעל מיד" וללא התראה.`;
+          return (
+            <>
+              <div class="g rows">
+                <button class="row2" onClick={() => {
+                  const v = !set.health.on;
+                  if (v && !sr.on) enableSiri();
+                  actions.saveSettings({ health: { ...set.health, on: v } });
+                  if (v) void syncHealth(true);
+                }}>
+                  <span>חיבור לאפליקציית בריאות<small>קיצור באייפון שולח לאפליקציה את הצעדים והקלוריות שלך, והיא מחשבת כמה שרפת. הנתונים עוברים רק דרך השרת הפרטי שלך.</small></span>
+                  <span class={'tgl' + (set.health.on ? ' on' : '')} />
+                </button>
+              </div>
+              {set.health.on && (
+                <>
+                  <div class="g card">
+                    <div class="hlw">
+                      <div class="rowl"><span>נתון אחרון</span><b class="num">{lastDay ? `${lastDay.slice(8)}/${lastDay.slice(5, 7)} · ${s.health[lastDay].steps !== undefined ? fmt(s.health[lastDay].steps!) + ' צעדים' : fmt(s.health[lastDay].active ?? 0) + ' קל׳'}` : 'עוד לא הגיע'}</b></div>
+                      <div class="rowl"><span>הרגיל שלך</span><b class="num">{bs ? `${fmt(Math.round(bs.steps / 100) * 100)} צעדים · ${fmt(Math.round(bs.active))} קל׳ בתנועה` : 'לומד: צריך 3 ימים'}</b></div>
+                    </div>
+                    <div style={{ marginTop: 10 }}><button class="btn sm" disabled={hs.busy} onClick={() => void syncHealth(true)}>סנכרן עכשיו</button></div>
+                    {hs.msg && <div class="mu" style={{ marginTop: 8 }}>{hs.msg}</div>}
+                  </div>
+
+                  <div class="sec"><span>התאמת היעד לתנועה</span></div>
+                  <div class="g rows">
+                    <button class="row2" onClick={() => actions.saveSettings({ health: { ...set.health, adjust: !set.health.adjust } })}>
+                      <span>הוסף קלוריות כשאני זז יותר מהרגיל<small>אם הלכת יותר מהממוצע שלך בשבועיים האחרונים, היעד של אותו יום עולה בהתאם. הוא אף פעם לא יורד.</small></span>
+                      <span class={'tgl' + (set.health.adjust ? ' on' : '')} />
+                    </button>
+                  </div>
+                  {set.health.adjust && (
+                    <div class="g card">
+                      <div class="mu" style={{ marginBottom: 8 }}>כמה מהתנועה העודפת להוסיף ליעד</div>
+                      <div class="chips" style={{ margin: 0, flexWrap: 'wrap', overflow: 'visible' }}>
+                        {[50, 75, 100].map((n) => <button key={n} class={'chip' + (set.health.eatBack === n ? ' on' : '')} onClick={() => actions.saveSettings({ health: { ...set.health, eatBack: n } })}>{n}%</button>)}
+                      </div>
+                      <div class="hl-note">{set.health.eatBack === 50 ? 'זהיר: מתאים כשהמטרה חיטוב.' : set.health.eatBack === 75 ? 'מאוזן, ברירת המחדל.' : 'מלא: מתאים כשהמטרה מסה.'} השרפה היא הערכה, ולכן אף פעם לא מוסיפים יותר מ-600 קל׳.</div>
+                    </div>
+                  )}
+
+                  <div class="sec"><span>הקיצור (פתח כדי לבנות)</span></div>
+                  <details class="g card scd">
+                    <summary><b>שליחת צעדים וקלוריות</b><small>קיצור אחד שרץ לבד כל יום</small></summary>
+                    <pre class="adet" style={{ direction: 'ltr', textAlign: 'left', whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 11.5, margin: 0 }}>{healthUrl()}</pre>
+                    <div style={{ display: 'flex', gap: 8, margin: '10px 0 8px', flexWrap: 'wrap' }}>
+                      <button class="btn primary sm" onClick={() => void copy(prompt, 'ההוראות הועתקו')}>העתק הוראות לבניית הקיצור</button>
+                      <button class="btn sm" onClick={() => void copy(healthUrl(), 'הכתובת הועתקה')}>העתק כתובת</button>
+                    </div>
+                    <ol>
+                      <li>בקיצורים: + לקיצור חדש, שם ״שלח בריאות״.</li>
+                      <li><b>״מצא דגימות בריאות״</b>: סוג <b>צעדים</b>, תאריך התחלה <b>הוא היום</b>. אחריה <b>״חשב סטטיסטיקה״</b>: סכום.</li>
+                      <li>אותו דבר עם <b>״אנרגיה פעילה״</b> (רק אם יש לך שעון. בלי שעון האפליקציה מעריכה קלוריות מהצעדים).</li>
+                      <li><b>״עיצוב תאריך״</b> לתאריך הנוכחי, פורמט מותאם: <b>yyyy-MM-dd</b>.</li>
+                      <li><b>״קבל תוכן של כתובת URL״</b> (GET) עם הכתובת מכאן ואחריה <b>?day=</b>תאריך<b>&steps=</b>סכום הצעדים<b>&active=</b>סכום האנרגיה.</li>
+                      <li>בפעם הראשונה iPhone ישאל אם לאפשר גישה לנתוני בריאות: לאשר.</li>
+                    </ol>
+                    <div class="mu">להפעלה אוטומטית: בלשונית ״אוטומציה״ ← + ← ״שעה ביום״ ← 21:00 ← ״הפעל קיצור״ ← ״הפעל מיד״ וכיבוי ״הודע כשפועל״. כדאי עוד אחת ב-23:55 כדי לסגור את היום.</div>
+                  </details>
+                  <div class="note">כל המספרים הם הערכות. השרפה במנוחה מחושבת מהגובה, הגיל והמשקל האחרון שלך, ולכן כדאי לעדכן משקל מדי פעם.</div>
                 </>
               )}
             </>

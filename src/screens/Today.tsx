@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Sparkles, Bell, Mic, X, Droplets, ListChecks, Minus, Settings as Cog, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, Maximize2, Plus, Dumbbell, Check, Copy, Download, Siren, RefreshCw, Pencil, Coffee } from 'lucide-preact';
+import { Sparkles, Bell, Mic, X, Droplets, ListChecks, Minus, Settings as Cog, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, Maximize2, Plus, Dumbbell, Check, Copy, Download, Siren, RefreshCw, Pencil, Coffee, Footprints } from 'lucide-preact';
 import { CountNum } from '../ui/anim';
 import { burst, rain, confetti, floatText } from '../ui/fx';
 import { streakOf } from '../core/streak';
@@ -15,6 +15,8 @@ import { DAY_NAMES, addDays, dayLabel, dayMonth, dow, todayKey } from '../core/d
 import { ui, setUi, openAdd, toast, guessSlot } from '../ui/ui';
 import { Ring } from '../ui/components';
 import { isOffByRule } from '../core/tracking';
+import { baselineOf, burnOf } from '../core/health';
+import { syncHealth } from '../siri/health';
 import { hold, openMenu, type MenuItem } from '../ui/actmenu';
 import { aiReady, askAi } from '../ai/ask';
 import { label } from '../core/meal';
@@ -330,6 +332,37 @@ export function TodayScreen() {
       <button class="rs-btn" onClick={() => { actions.setDayTracked(date, true); toast('היום נספר', () => actions.setDayTracked(date, false)); }}>ספור את היום בכל זאת</button>
     </div>
   );
+
+  /** תנועה ושריפה מנתוני בריאות: צעדים, כמה שרפת עד עכשיו, ותוספת ליעד אם זזת יותר מהרגיל */
+  const hcfg = s.settings.health;
+  const burn = hcfg?.on ? burnOf(s, date) : null;
+  const hbase = hcfg?.on && burn ? baselineOf(s, date) : null;
+  const hlMenu = () => {
+    const items: MenuItem[] = [{ label: 'סנכרן עכשיו', icon: <RefreshCw />, run: () => void syncHealth(true).then((ok) => toast(ok ? 'הנתונים עודכנו' : 'הסנכרון נכשל')) }];
+    if (aiReady() && burn) {
+      const hint = `[CONTEXT] He long-pressed the movement card. Date ${date}: steps ${burn.steps ?? 'unknown'}, active energy ${burn.active} kcal${burn.est ? ' (estimated from steps, no watch)' : ''}, total burn so far about ${burn.total} kcal, eaten ${Math.round(eaten.k)} kcal, today's target ${Math.round(target.k)} kcal${info.bonus ? ` (includes +${info.bonus} kcal for movement above his usual)` : ''}. Be brief and practical.`;
+      items.push({ ai: true, icon: <Sparkles />, label: 'מה זה אומר על היום שלי?', run: () => askAi('מה אתה אומר על התנועה והשריפה שלי היום ביחס למה שאכלתי?', { hint, date }) });
+    }
+    openMenu('תנועה', items, burn ? `שרפת בערך ${fmt(burn.total)} קל׳` : undefined);
+  };
+  const hlEl = hcfg?.on ? (
+    burn ? (
+      <button class="g hlc" onClick={() => setUi({ tab: 'progress' })} {...hold(hlMenu)} aria-label="תנועה ושריפה">
+        <div class="hl-ic"><Footprints /></div>
+        <div class="hl-tx">
+          {burn.steps !== undefined ? <b class="num">{fmt(burn.steps)}<small>צעדים</small></b> : <b class="num">{fmt(burn.active)}<small>קל׳ בתנועה</small></b>}
+          <span class="mu num">שרפת כ-{fmt(burn.total)} קל׳{burn.partial ? ' עד כה' : ''}</span>
+          {burn.steps !== undefined && <div class="hl-bar"><i style={{ width: Math.min(100, (burn.steps / Math.max(1500, hbase?.steps ?? 8000)) * 100) + '%' }} /></div>}
+        </div>
+        {info.bonus > 0 && <span class="hl-pill num">+{info.bonus} ליעד</span>}
+      </button>
+    ) : date === today && !Object.keys(s.health).length ? (
+      <button class="g hlc wait" onClick={() => setUi({ settingsOpen: true })}>
+        <div class="hl-ic"><Footprints /></div>
+        <div class="hl-tx"><span>מחכה לנתונים הראשונים מהקיצור</span></div>
+      </button>
+    ) : null
+  ) : null;
   // כשיש כרטיס Siri במבט המהיר, המדדים מצטמצמים כדי שהכל ייכנס במסך
   const roomy = !s.inbox.length;
   const heroEl = (big: boolean) => (
@@ -374,6 +407,7 @@ export function TodayScreen() {
       onTouchEnd={() => { if (pd.current.on && pd.current.dy > 120) setUi({ glance: true }); pd.current.on = false; }}>
       {hdEl(false)}
       {off ? restEl(false) : <>{heroEl(false)}{macrosEl(false)}</>}
+      {hlEl}
 
       <InboxStrip />
       {date === today && <Nudges today={today} />}

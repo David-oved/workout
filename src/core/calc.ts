@@ -1,6 +1,7 @@
 import type { Entry, Macros, Profile, State, TargetKey } from './types';
 import { dow } from './dates';
 import { isTracked } from './tracking';
+import { adjustOf } from './health';
 
 export const ZERO: Macros = { k: 0, p: 0, c: 0, f: 0 };
 
@@ -19,10 +20,13 @@ export function dayInfo(s: State, date: string) {
   const workouts = s.workouts.filter((w) => w.date === date).sort((a, b) => a.time.localeCompare(b.time));
   const training = workouts.some((w) => w.status !== 'skipped');
   const key = `${place}-${training ? 'train' : 'rest'}` as TargetKey;
-  const target = s.settings.targets[key];
+  const baseTarget = s.settings.targets[key];
+  // תנועה מעל הרגיל שלך מוסיפה קלוריות (כל התוספת לפחמימה). ביום חופש מספירה אין יעד, ולכן אין תוספת
+  const bonus = isTracked(s, date) ? adjustOf(s, date) : 0;
+  const target = bonus ? { ...baseTarget, k: baseTarget.k + bonus, c: baseTarget.c + Math.round(bonus / 4) } : baseTarget;
   const entries = s.entries.filter((e) => e.date === date).sort((a, b) => a.ts - b.ts);
   const eaten = sum(entries);
-  return { place, training, key, target, entries, eaten, workouts, tracked: isTracked(s, date) };
+  return { place, training, key, target, baseTarget, bonus, entries, eaten, workouts, tracked: isTracked(s, date) };
 }
 
 /** חישוב יעדים מוצע: Mifflin-St Jeor ×1.6 + עודף לפי הקצב. התוצאה הערכה, לא תחליף לתזונאי. */

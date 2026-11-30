@@ -187,7 +187,47 @@ async function siri(req, env, url, token, action, ctx) {
     try { const raw = await env.SUBS.get(key); st = raw ? JSON.parse(raw) : null; } catch { /* ignore */ }
     return new Response(statusText(st), { headers: { ...TXT, ...cors(req) } });
   }
-  if (action === 'clear') { await deleteCfg(env, token); return json(req, { ok: true }); }
+  // נתוני בריאות מהקיצור: צעדים ואנרגיה פעילה של יום. הקיצור שולח (GET עם פרמטרים, או POST), והאפליקציה מושכת מ-/health
+  if (action === 'hput') {
+    const q = {};
+    for (const [k, v] of url.searchParams.entries()) q[k] = v;
+    if (req.method === 'POST') {
+      const ct = req.headers.get('Content-Type') || '';
+      try {
+        if (ct.includes('json')) Object.assign(q, await req.json());
+        else if (ct.includes('multipart/form-data')) { for (const [k, v] of (await req.formData()).entries()) if (typeof v === 'string') q[k] = v; }
+        else { const raw = await req.text(); for (const [k, v] of new URLSearchParams(raw).entries()) q[k] = v; }
+      } catch { /* ignore */ }
+    }
+    const num = (v) => { if (v === undefined || v === null || v === '') return undefined; const n = parseFloat(String(v).replace(/[,\s]/g, '')); return Number.isFinite(n) ? n : undefined; };
+    const steps = num(q.steps), active = num(q.active ?? q.energy);
+    if (steps === undefined && active === undefined) return new Response('לא התקבלו צעדים או אנרגיה', { status: 400, headers: { ...TXT, ...cors(req) } });
+    let day = String(q.day ?? q.date ?? '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+    const key = 'hl:' + token;
+    let days = {};
+    try { const raw = await env.SUBS.get(key); days = raw ? JSON.parse(raw) : {}; } catch { days = {}; }
+    const old = days[day] || {};
+    // צעדים וקלוריות ביום רק עולים: קריאה שנכשלה (0) לא דורסת נתון טוב
+    const merged = { at: Date.now() };
+    const s2 = steps === undefined ? old.steps : Math.max(old.steps || 0, Math.min(200000, Math.round(steps)));
+    const a2 = active === undefined ? old.active : Math.max(old.active || 0, Math.min(20000, Math.round(active)));
+    if (s2 !== undefined) merged.steps = s2;
+    if (a2 !== undefined) merged.active = a2;
+    days[day] = merged;
+    const keep = Object.keys(days).sort().slice(-45);
+    const out = {};
+    for (const k of keep) out[k] = days[k];
+    await env.SUBS.put(key, JSON.stringify(out), { expirationTtl: 90 * 86400 });
+    const fmt = (n) => Number(n).toLocaleString('en-US');
+    return new Response('נשמר ✓ ' + day + (merged.steps !== undefined ? ' · ' + fmt(merged.steps) + ' צעדים' : '') + (merged.active !== undefined ? ' · ' + fmt(merged.active) + ' קל׳' : ''), { headers: { ...TXT, ...cors(req) } });
+  }
+  if (action === 'health') {
+    let days = {};
+    try { const raw = await env.SUBS.get('hl:' + token); days = raw ? JSON.parse(raw) : {}; } catch { days = {}; }
+    return json(req, { days });
+  }
+  if (action === 'clear') { await deleteCfg(env, token); try { await env.SUBS.delete('hl:' + token); } catch { /* ignore */ } return json(req, { ok: true }); }
   if (action === 'list') return json(req, { items: await loadQ(env, token), srv: !!(await loadCfg(env, token))?.key });
   if (action === 'ack' && req.method === 'POST') {
     let ids = [];
@@ -204,7 +244,7 @@ async function siri(req, env, url, token, action, ctx) {
 async function handle(req, env, ctx) {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-  const sm = url.pathname.match(/^\/siri\/([A-Za-z0-9_-]{22,64})\/(add|photo|list|ack|config|clear|status|img\/[a-f0-9]{12})$/);
+  const sm = url.pathname.match(/^\/siri\/([A-Za-z0-9_-]{22,64})\/(add|photo|list|ack|config|clear|status|health|hput|img\/[a-f0-9]{12})$/);
   if (sm) return siri(req, env, url, sm[1], sm[2], ctx);
 
   if (req.method === 'GET' && url.pathname === '/config') return json(req, { pub: env.VAPID_PUBLIC, v: 1 });
