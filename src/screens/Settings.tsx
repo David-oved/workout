@@ -338,14 +338,15 @@ function SettingsBody() {
           const lastDay = days.at(-1);
           const bs = baselineOf(s, todayKey(set.resetHour));
           const copy = async (v: string, msg: string) => { try { await navigator.clipboard.writeText(v); toast(msg); } catch { toast('ההעתקה נכשלה'); } };
-          const prompt = `בנה לי באפליקציית קיצורים באייפון קיצור בשם "שלח בריאות". הפעולות לפי הסדר:
-1. "מצא דגימות בריאות": סוג צעדים (Steps), תאריך התחלה "הוא היום". אחריה "חשב סטטיסטיקה": סכום.
-2. "מצא דגימות בריאות" שוב: סוג אנרגיה פעילה (Active Energy), תאריך התחלה "הוא היום". אחריה "חשב סטטיסטיקה": סכום. (בלי אפל ווטש אפשר לדלג על זה.)
-3. "עיצוב תאריך": התאריך הנוכחי, פורמט תאריך "מותאם אישית" עם הטקסט yyyy-MM-dd.
-4. "קבל תוכן של כתובת URL", שיטה GET, לכתובת הזו (הדבק את שלושת המשתנים בסוף במקום הסוגריים):
-${healthUrl()}?day=(התאריך המעוצב)&steps=(סכום הצעדים)&active=(סכום האנרגיה)
-5. "הצג התראה" עם התוצאה של פעולה 4.
-אל תוסיף פעולות אחרות. אחרי שסיימת, הסבר לי איך להפעיל אותו אוטומטית כל יום ב-21:00 וב-23:55 באוטומציה אישית (שעה ביום) עם "הפעל מיד" וללא התראה.`;
+          // נבנה ברגע ההעתקה, כדי שהכתובת תמיד תהיה העדכנית (גם אחרי יצירת כתובת חדשה)
+          const makePrompt = () => `Build me an iPhone Shortcut named "Send Health" in the Shortcuts app. Use exactly these actions, in this order:
+1. "Find Health Samples" where Type is Steps and Start Date is today. Then "Calculate Statistics" on the result: Sum.
+2. "Find Health Samples" where Type is Active Energy and Start Date is today. Then "Calculate Statistics" on the result: Sum. (If I have no Apple Watch this may return nothing; that is fine, keep going.)
+3. "Format Date" on Current Date, with Date Format set to Custom and the format string yyyy-MM-dd.
+4. "Get Contents of URL" with Method GET. Use this exact URL, and insert the three variables where the parentheses are (the formatted date, the steps Sum, the active energy Sum), without the parentheses:
+${healthUrl()}?day=(formatted date)&steps=(steps sum)&active=(active energy sum)
+5. "Show Notification" showing the result of step 4.
+Do not add any other actions, and do not change the URL. When it is built, tell me how to make it run automatically every day at 21:00 and again at 23:55 using a Personal Automation (Time of Day) with "Run Immediately" and "Notify When Run" turned off.`;
           return (
             <>
               <div class="g rows">
@@ -392,7 +393,7 @@ ${healthUrl()}?day=(התאריך המעוצב)&steps=(סכום הצעדים)&act
                     <summary><b>שליחת צעדים וקלוריות</b><small>קיצור אחד שרץ לבד כל יום</small></summary>
                     <pre class="adet" style={{ direction: 'ltr', textAlign: 'left', whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 11.5, margin: 0 }}>{healthUrl()}</pre>
                     <div style={{ display: 'flex', gap: 8, margin: '10px 0 8px', flexWrap: 'wrap' }}>
-                      <button class="btn primary sm" onClick={() => void copy(prompt, 'ההוראות הועתקו')}>העתק הוראות לבניית הקיצור</button>
+                      <button class="btn primary sm" onClick={() => void copy(makePrompt(), 'ההוראות הועתקו')}>העתק הוראות לבניית הקיצור</button>
                       <button class="btn sm" onClick={() => void copy(healthUrl(), 'הכתובת הועתקה')}>העתק כתובת</button>
                     </div>
                     <ol>
