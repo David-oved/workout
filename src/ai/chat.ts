@@ -2,7 +2,7 @@ import { createStore } from '../core/store';
 import { store } from '../core/state';
 import { actions } from '../core/actions';
 import { uid } from '../core/dates';
-import { toast, ui } from '../ui/ui';
+import { registerFreshChat, toast, ui } from '../ui/ui';
 import { chatTurn, UserAbort, type ChatTurn } from './gemini';
 import { buildAppData } from './context';
 import { macrosOf, tray } from '../ui/tray';
@@ -352,6 +352,7 @@ export async function sendMessage(text: string, files: Attachment[], opts?: { pr
  * ממשיכים בכתיבה רגילה, וה-AI מעדכן את אותו כרטיס.
  */
 export function seedChat(user: { text: string; files: Attachment[] }, ai: { text: string; items: AiItem[]; slot?: string }) {
+  archiveChat(); // תמיד שיחה חדשה
   const um: Msg = { id: uid(), role: 'user', text: user.text, images: user.files.filter((f) => f.mime.startsWith('image/') && f.url).map((f) => f.url!) };
   fileData.set(um.id, user.files.map((f) => ({ mime: f.mime, data: f.data })));
   const am: Msg = { id: uid(), role: 'ai', text: ai.text, sent: ai.items, items: ai.items, card: 'draft', slot: ai.slot };
@@ -393,6 +394,49 @@ export function resetChat() {
   fileData.clear();
   setChat((s) => ({ messages: [], busy: false, web: s.web, deep: false }));
 }
+
+/* ---------------- היסטוריית שיחות ---------------- */
+/** שיחה ישנה שנשמרה: כל פתיחה של שיחה חדשה (או הוספת ארוחה) שומרת את הקודמת כאן, ואפשר לחזור אליה */
+export interface Convo { id: string; ts: number; title: string; n: number; messages: Msg[] }
+const HLS = 'wo:ai-chats';
+const loadHistory = (): Convo[] => { try { const j = JSON.parse(localStorage.getItem(HLS) ?? '[]'); return Array.isArray(j) ? j : []; } catch { return []; } };
+export const chatHistory = createStore<Convo[]>(loadHistory());
+const saveHistory = (l: Convo[]) => {
+  chatHistory.set(l);
+  try { localStorage.setItem(HLS, JSON.stringify(l)); } catch { /* ignore */ }
+};
+const titleOf = (msgs: Msg[]) => {
+  const t = msgs.find((m) => m.role === 'user' && m.text.trim())?.text.trim() ?? msgs.find((m) => m.role === 'ai' && m.text.trim())?.text.trim() ?? 'שיחה';
+  return t.replace(/\s+/g, ' ').slice(0, 60);
+};
+
+/** שומר את השיחה הנוכחית בהיסטוריה ומתחיל שיחה ריקה. שיחה בלי הודעה של המשתמש לא נשמרת. מחזיר true אם נשמרה */
+export function archiveChat(): boolean {
+  const c = chat.get();
+  if (c.busy) return false;
+  const msgs = c.messages.filter((m) => !m.streaming);
+  if (!msgs.some((m) => m.role === 'user')) { if (c.messages.length) resetChat(); return false; }
+  const keep = msgs.slice(-40).map((m) => ({ ...m, images: undefined }));
+  saveHistory([{ id: uid(), ts: Date.now(), title: titleOf(msgs), n: msgs.length, messages: keep }, ...chatHistory.get()].slice(0, 30));
+  resetChat();
+  return true;
+}
+
+/** חוזר לשיחה ישנה: השיחה הנוכחית נשמרת, והישנה נפתחת (ויוצאת מהרשימה) */
+export function openConvo(id: string) {
+  const target = chatHistory.get().find((x) => x.id === id);
+  if (!target) return;
+  if (chat.get().busy) return;
+  saveHistory(chatHistory.get().filter((x) => x.id !== id));
+  archiveChat();
+  fileData.clear();
+  setChat((s) => ({ ...s, messages: target.messages, busy: false, error: undefined, detail: undefined, quota: undefined, product: undefined }));
+}
+
+export const deleteConvo = (id: string) => saveHistory(chatHistory.get().filter((x) => x.id !== id));
+
+// כל פתיחה של מסך ההוספה מתחילה שיחה חדשה (הקודמת נשמרת בהיסטוריה)
+registerFreshChat(archiveChat);
 
 function patchMsg(id: string, fn: (m: Msg) => Msg) {
   setChat((s) => ({ ...s, messages: s.messages.map((m) => (m.id === id ? fn(m) : m)) }));

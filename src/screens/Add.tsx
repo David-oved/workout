@@ -9,9 +9,10 @@ import { ui, setUi, toast } from '../ui/ui';
 import { BigSheet, Sheet } from '../ui/components';
 import { aiState } from '../ai/gemini';
 import { fileToAttachment } from '../ai/image';
-import { chat, stopChat, draftOf, markAdded, pendingProducts, removeItem, resetChat, restoreChat, sendMessage, setDeep, setGrams, setPer, setWeb, undoAdd, type Attachment } from '../ai/chat';
+import { chat, chatHistory, archiveChat, deleteConvo, openConvo, stopChat, draftOf, markAdded, pendingProducts, removeItem, sendMessage, setDeep, setGrams, setPer, setWeb, undoAdd, type Attachment } from '../ai/chat';
 import { AiSetup } from './AiChat';
 import { Messages } from './AiParts';
+import { ChatHistory } from './ChatHistory';
 import { buildCandidates, candMacros, defaultPortion, gapSuggestions, macrosOf, makeEntries, parseEntry, searchCandidates, stepFor, topTiles, tray, trayAdd, trayAddDish, trayAddFood, trayClear, trayPer, trayPerByFood, trayRemove, traySet, traySetName, traySetOne, type Cand, type TItem } from '../ui/tray';
 import { dbState, getFood, loadDb, searchFoods, type FoodRec } from '../data/foodDb';
 import { AmtInput, FoodPicker, FoodRow } from './FoodPicker';
@@ -55,6 +56,8 @@ export function AddScreen() {
   const [fv, setFv] = useState({ k: '', p: '', c: '', f: '' });
   const [files, setFiles] = useState<Attachment[]>([]);
   const [fileBusy, setFileBusy] = useState(false);
+  const [histOpen, setHistOpen] = useState(false);
+  const hist = chatHistory.use((x) => x);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [man, setMan] = useState({ name: '', k: '', p: '', c: '', f: '', fav: false, per100: false });
   const [err, setErr] = useState('');
@@ -70,7 +73,7 @@ export function AddScreen() {
     if (!open) return;
     trayClear();
     void loadDb();
-    setPropMsg(null); setQ(''); setAlt({}); setFiles([]); setOpenRow(null); setSlotOpen(false); setMore(false); setSheet(null); setErr(''); setEditTiles(false); setTrayOpen(true);
+    setPropMsg(null); setQ(''); setHistOpen(false); setAlt({}); setFiles([]); setOpenRow(null); setSlotOpen(false); setMore(false); setSheet(null); setErr(''); setEditTiles(false); setTrayOpen(true);
     const toChat = addView === 'chat' || !!draftOf(chat.get().messages);
     setView(toChat ? 'chat' : 'tiles');
     setTrayOpen(!toChat);
@@ -189,16 +192,17 @@ export function AddScreen() {
     void addChatFiles(picked);
   };
 
-  /** שיחה חדשה / מחיקת השיחה: מיידי, ואפשר לבטל */
+  /** שיחה חדשה: הקודמת נשמרת בהיסטוריה ואפשר לחזור אליה */
   const newChat = () => {
-    const snap = chat.get().messages;
-    if (!snap.length) { goChat(); setTimeout(() => taRef.current?.focus(), 160); return; }
-    resetChat();
+    setHistOpen(false);
+    if (!chat.get().messages.length) { goChat(); setTimeout(() => taRef.current?.focus(), 160); return; }
+    const saved = archiveChat();
     setQ(''); setFiles([]);
     goChat();
-    toast('השיחה נמחקה', () => restoreChat(snap));
+    if (saved) toast('השיחה נשמרה בהיסטוריה');
     setTimeout(() => taRef.current?.focus(), 160);
   };
+  const reopen = (id: string) => { openConvo(id); setHistOpen(false); setQ(''); setFiles([]); goChat(); };
 
   useEffect(() => {
     if (view === 'chat') setTimeout(() => { const b = bodyRef.current; if (b) b.scrollTo({ top: b.scrollHeight }); }, 80);
@@ -388,9 +392,10 @@ export function AddScreen() {
         <div class="as-top ctop">
           <button class="ct-back" aria-label="חזרה לחיפוש" onClick={goTiles}><ChevronRight /></button>
           <div class="ct-t">
-            <b>שיחה עם AI</b>
+            <b>{hist.length > 0 ? 'שיחה' : 'שיחה עם AI'}</b>
             <small class="num">{date !== today ? `${dayLabel(date, today)} · ` : ''}{info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} ח׳` : 'יום חופש, לא נספר'}</small>
           </div>
+          {hist.length > 0 && <button class={'ct-back' + (histOpen ? ' on' : '')} aria-label="שיחות קודמות" onClick={() => setHistOpen((v) => !v)}><History /></button>}
           <button class="ct-back" aria-label="שיחה חדשה" onClick={newChat}><MessageSquarePlus /></button>
           <button class={'as-pill' + (slotOpen ? ' open' : '')} onClick={() => setSlotOpen((v) => !v)}>{slotName}<ChevronDown /></button>
           <button class="as-x" aria-label="סגור" onClick={close}><X /></button>
@@ -418,7 +423,7 @@ export function AddScreen() {
 
       <div class={'as-body' + (view === 'chat' ? ' chat' : '')} ref={bodyRef} style={{ paddingBottom: view === 'chat' ? 8 : showTray ? (trayOpen ? 430 : 190) : 100 }}>
         {view === 'chat' ? (
-          <>
+          histOpen ? <ChatHistory list={hist} onOpen={reopen} onDelete={deleteConvo} /> : <>
             {!configured && <AiSetup />}
             {configured && ch.messages.length === 0 && (
               <div class="aiempty" style={{ paddingTop: 8 }}>
@@ -519,6 +524,7 @@ export function AddScreen() {
                 <button class="lb" onClick={newChat}>חדשה</button>
               </div>
             )}
+            {hist.length > 0 && <button class="as-hist" onClick={() => { goChat(); setHistOpen(true); }}><History />שיחות קודמות ({hist.length})</button>}
             {gap.list.length > 0 && (
               <div class="as-gapc">
                 <span>חסרים לך עוד {Math.round(remP)} ג׳ חלבון</span>

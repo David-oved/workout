@@ -79,6 +79,11 @@ export function toast(msg: string, undo?: () => void) {
   toastTimer = window.setTimeout(() => ui.set((s) => (s.toast?.id === id ? { ...s, toast: null } : s)), 4200);
 }
 
+/** נרשם מ-chat.ts (בלי תלות מעגלית): שומר את השיחה הנוכחית בהיסטוריה, כך שכל פתיחה של ההוספה מתחילה שיחה חדשה */
+let freshChat: (() => void) | undefined;
+export const registerFreshChat = (f: () => void) => { freshChat = f; };
+
 export function openAdd(slot?: string, date?: string, view: 'chat' | null = null, text?: string, trayItems?: TItem[]) {
+  if (!ui.get().addOpen) freshChat?.();
   setUi({ addOpen: true, addSlot: slot ?? guessSlot(), addDate: date ?? ui.get().date, addView: view, addText: text ?? null, addTray: trayItems ?? null });
 }

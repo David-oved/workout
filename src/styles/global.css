@@ -1378,3 +1378,22 @@ body.fx .pgc-bars .pgb-f{transform-origin:bottom;animation:pgGrow .55s var(--spr
 .sr-doubt b svg{width:16px;height:16px}
 .sr-a .btn.ic{flex:0 0 auto;width:40px;padding:0;display:flex;align-items:center;justify-content:center}
 .sr-a .btn.ic svg{width:17px;height:17px}
+
+/* היסטוריית שיחות עם ה-AI */
+.chist{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px}
+.chist-r{display:flex;align-items:center;border-radius:18px;padding:0}
+.chist-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:13px 14px;text-align:right;color:var(--tx)}
+.chist-b>svg{flex:0 0 auto;width:20px;height:20px;color:var(--accent)}
+.chist-b>span{min-width:0;display:flex;flex-direction:column;gap:3px}
+.chist-b b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chist-b small{font-size:12px}
+.chist-x{flex:0 0 auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.chist-x svg{width:17px;height:17px}
+.as-hist{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 10px;margin-top:6px;color:var(--mu);font-size:14px}
+.as-hist svg{width:17px;height:17px;color:var(--accent)}
+
+/* כותרת שיחה צפופה: כפתור ההיסטוריה לא דורס את הכותרת */
+.ctop{gap:6px}
+.ctop .ct-back{width:36px;height:36px}
+.ctop .ct-back.on{background:rgba(92,225,168,.22);color:var(--accent)}
+.ct-t b{font-size:17px;overflow:hidden;text-overflow:ellipsis}
