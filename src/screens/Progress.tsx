@@ -442,8 +442,8 @@ export function ProgressScreen() {
 
       {/* עקביות */}
       <div class="g card">
-        <div class="ch"><b><CalendarDays />עקביות · 12 שבועות</b><span class="mu num">{heatGood} ימים ביעד מתוך {heatLogged}</span></div>
-        <div class="hm">
+        <div class="ch"><b><CalendarDays />עקביות · {heat.length} שבועות</b><span class="mu num">{heatGood} ימים ביעד מתוך {heatLogged}</span></div>
+        <div class={'hm' + (heat.length < 12 ? ' few' : '')} style={{ gridTemplateColumns: `14px repeat(${heat.length},1fr)` }}>
           {DAY_SHORT.map((l) => <small class="hm-l" key={l}>{l}</small>)}
           {heat.map((col) => col.map((c) => (
             <button key={c.d} class={'hm-c ' + c.tone + (c.today ? ' today' : '')} disabled={c.tone === 'future'} aria-label={dayFull(c.d)} onClick={() => openDay(c.d)} />

@@ -169,10 +169,17 @@ export function weightView(s: State, p: Period, today: string): WeightView {
 // ---------- עקביות ----------
 export type HeatTone = 'good' | 'near' | 'off' | 'none' | 'rest' | 'future';
 export interface HeatCell { d: string; tone: HeatTone; today: boolean }
-/** 12 שבועות (עמודות) × 7 ימים: ירוק = בטווח היעד, כתום = רחוק, אפור = לא תועד */
+/** עד 12 שבועות (עמודות) × 7 ימים, אבל רק מהשבוע הראשון שיש בו תיעוד (לפחות 5), כדי שלא יהיה ים אפור של ימים שלפני שהתחלת.
+ *  ירוק = בטווח היעד, כתום = רחוק, אפור = לא תועד */
 export function heatmap(s: State, today: string): HeatCell[][] {
-  const start = addDays(weekStart(today), -7 * 11);
-  return Array.from({ length: 12 }, (_, w) =>
+  const cur = weekStart(today);
+  let weeks = 5;
+  for (let w = 11; w >= 0; w--) {
+    const ws = addDays(cur, -7 * w);
+    if (Array.from({ length: 7 }, (_, i) => addDays(ws, i)).some((d) => d <= today && dayInfo(s, d).entries.length > 0)) { weeks = Math.max(5, w + 1); break; }
+  }
+  const start = addDays(cur, -7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, w) =>
     Array.from({ length: 7 }, (_, i) => {
       const d = addDays(start, w * 7 + i);
       if (d > today) return { d, tone: 'future' as HeatTone, today: false };

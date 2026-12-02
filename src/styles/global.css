@@ -1369,3 +1369,5 @@ body.fx .pgc-bars .pgb-f{transform-origin:bottom;animation:pgGrow .55s var(--spr
 .pg-nav.in .ib{width:38px;height:38px}
 .pg-nav.in .ib svg{width:19px;height:19px}
 .hm-c{aspect-ratio:1.3}
+
+.hm.few .hm-c{aspect-ratio:auto;height:26px}
