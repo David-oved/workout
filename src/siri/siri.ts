@@ -65,7 +65,7 @@ export async function testSiri() {
   }
 }
 
-interface SrvItem { id: string; text: string; ts: number; img?: string; st?: 'q' | 'w' | 'ok' | 'r' | 'fail'; n?: number; at?: number; err?: string; res?: { items: AiItem[]; reply?: string } }
+interface SrvItem { id: string; text: string; ts: number; img?: string; st?: 'q' | 'w' | 'ok' | 'r' | 'fail'; n?: number; at?: number; err?: string; res?: { items: AiItem[]; reply?: string; slot?: string; doubt?: string[] } }
 
 let syncing = false;
 let failures = 0; // כמה סנכרונים רצופים נכשלו (רשת חלשה): מאריך את ההמתנה בין ניסיונות
@@ -112,7 +112,7 @@ export async function syncInbox() {
         ack.push(x.id);
         if (!it.status) prepareInbox(it);
       } else if (st === 'ok' && x.res) {
-        applyServerResult(it, x.res);
+        await applyServerResult(it, x.res);
         ack.push(x.id);
       } else if (st === 'fail' || Date.now() - x.ts > TAKEOVER_MS) {
         // השרת נכשל או לא סיים: האפליקציה משתלטת (עובדת גם בלי השרת), והפריט נמחק משם

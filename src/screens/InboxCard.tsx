@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Mic, X, Check, RefreshCw, Clock, Inbox, Camera } from 'lucide-preact';
+import { Mic, X, Check, RefreshCw, Clock, Inbox, Camera, HelpCircle, MessageCircle } from 'lucide-preact';
+import { aiState } from '../ai/gemini';
 import { store } from '../core/state';
 import { actions } from '../core/actions';
 import { todayKey } from '../core/dates';
 import { ui, setUi } from '../ui/ui';
 import { BigSheet } from '../ui/components';
-import { chatInbox, dateOfItem, editInbox, logAllInbox, logInbox, retryInbox, slotOf } from '../siri/prepare';
+import { chatInbox, dateOfItem, editInbox, inDoubt, isReady, keepAsIs, logAllInbox, logInbox, retryInbox, slotOf } from '../siri/prepare';
 import type { InboxItem } from '../core/types';
 
 /**
@@ -49,6 +50,7 @@ function Status({ it, items }: { it: InboxItem; items: InboxItem[] }) {
 
 export function InboxItemCard({ it, items, full }: { it: InboxItem; items: InboxItem[]; full?: boolean }) {
   const card = it.card;
+  const ai = aiState.use((s) => s.configured);
   const slots = store.use((s) => s.settings.slots);
   const reset = store.use((s) => s.settings.resetHour);
   const slot = slotOf(it);
@@ -73,10 +75,24 @@ export function InboxItemCard({ it, items, full }: { it: InboxItem; items: Inbox
           <div class="sr-slots" role="group" aria-label="לאיזו ארוחה">
             {slots.map((s) => <button key={s.id} class={'chip' + (s.id === slot ? ' on' : '')} onClick={() => actions.patchInbox(it.id, { slot: s.id })}>{s.name}</button>)}
           </div>
-          <div class="sr-a">
-            <button class="btn primary sm" onClick={() => logInbox(it)}><Check />הוסף ל{slotName}</button>
-            <button class="btn sm" onClick={() => { setUi({ inboxOpen: false }); editInbox(it); }}>ערוך</button>
-          </div>
+          {inDoubt(it) ? (
+            <>
+              <div class="sr-doubt" role="note">
+                <b><HelpCircle />לא הייתי בטוח</b>
+                {card.doubt!.map((d, i) => <div key={i}>{d}</div>)}
+              </div>
+              <div class="sr-a">
+                {ai && <button class="btn primary sm" onClick={() => { setUi({ inboxOpen: false }); void chatInbox(it); }}><MessageCircle />דבר איתו על זה</button>}
+                <button class={'btn sm' + (ai ? '' : ' primary')} onClick={() => keepAsIs(it)}>השאר כמו שזה</button>
+              </div>
+            </>
+          ) : (
+            <div class="sr-a">
+              <button class="btn primary sm" onClick={() => logInbox(it)}><Check />הוסף ל{slotName}</button>
+              <button class="btn sm" onClick={() => { setUi({ inboxOpen: false }); editInbox(it); }}>ערוך</button>
+              {ai && <button class="btn sm ic" aria-label="שוחח עם ה-AI על הארוחה" onClick={() => { setUi({ inboxOpen: false }); void chatInbox(it); }}><MessageCircle /></button>}
+            </div>
+          )}
         </>
       )}
       {it.status === 'fail' && (
@@ -84,9 +100,8 @@ export function InboxItemCard({ it, items, full }: { it: InboxItem; items: Inbox
           <div class="mu" style={{ fontSize: 13, lineHeight: 1.5 }}>{it.failWhy ?? 'לא הצלחתי להבין לבד, אפשר לפתוח בהוספה.'}</div>
           <div class="sr-a">
             <button class="btn primary sm" onClick={() => retryInbox(it)}><RefreshCw />נסה שוב</button>
-            {it.hasImg
-              ? <button class="btn sm" onClick={() => { setUi({ inboxOpen: false }); void chatInbox(it); }}>דבר על זה בצ׳אט</button>
-              : <button class="btn sm" onClick={() => { setUi({ inboxOpen: false }); editInbox(it); }}>פתח בהוספה</button>}
+            {ai && <button class="btn sm" onClick={() => { setUi({ inboxOpen: false }); void chatInbox(it); }}><MessageCircle />דבר איתו על זה</button>}
+            {!it.hasImg && <button class="btn sm" onClick={() => { setUi({ inboxOpen: false }); editInbox(it); }}>פתח בהוספה</button>}
           </div>
         </>
       )}
@@ -100,10 +115,11 @@ export function InboxStrip() {
   if (!items.length) return null;
   const list = [...items].sort((a, b) => a.ts - b.ts);
   if (list.length === 1) return <InboxItemCard it={list[0]} items={list} />;
-  const ready = list.filter((i) => i.status === 'ready').length;
+  const ready = list.filter(isReady).length;
+  const doubt = list.filter(inDoubt).length;
   const fail = list.filter((i) => i.status === 'fail').length;
-  const wait = list.length - ready - fail;
-  const bits = [ready ? `${ready} מוכנות` : '', wait ? `${wait} בדרך` : '', fail ? `${fail} דורשות טיפול` : ''].filter(Boolean).join(' · ');
+  const wait = list.length - ready - fail - doubt;
+  const bits = [ready ? `${ready} מוכנות` : '', doubt ? `${doubt} בספק` : '', wait ? `${wait} בדרך` : '', fail ? `${fail} דורשות טיפול` : ''].filter(Boolean).join(' · ');
   return (
     <div class="g siric col isum">
       <div class="sr-h">
@@ -127,7 +143,8 @@ export function InboxSheet() {
   const open = ui.use((u) => u.inboxOpen);
   const items = store.use((s) => s.inbox);
   const list = [...items].sort((a, b) => a.ts - b.ts);
-  const ready = list.filter((i) => i.status === 'ready').length;
+  const ready = list.filter(isReady).length;
+  const doubt = list.filter(inDoubt).length;
   useEffect(() => { if (open && !list.length) setUi({ inboxOpen: false }); }, [open, list.length]);
   const close = () => setUi({ inboxOpen: false });
   return (
@@ -135,7 +152,7 @@ export function InboxSheet() {
       <div class="as-top ctop">
         <div class="ct-t" style={{ textAlign: 'right' }}>
           <b>ארוחות שמחכות</b>
-          <small class="num">{list.length} · {ready} מוכנות</small>
+          <small class="num">{list.length} · {ready} מוכנות{doubt ? ` · ${doubt} בספק` : ''}</small>
         </div>
         <button class="as-x" aria-label="סגור" onClick={close}><X /></button>
       </div>

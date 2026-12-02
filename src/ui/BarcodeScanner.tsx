@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { X, Check, RefreshCw, Camera as CamIcon, Search } from 'lucide-preact';
-import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
+import { getDetector } from '../data/detector';
 import { scan, closeScanner } from './scan';
 import { useLinger } from './components';
 import { openCamera } from './camera';
@@ -25,27 +25,6 @@ import type { Portion } from '../core/types';
  * מוצר שאושר נשמר עם הברקוד שלו, כך שבפעם הבאה הוא נכנס לארוחה בסריקה אחת, גם בלי רשת.
  * בדפדפנים בלי קורא ברקוד מובנה (iOS) משתמשים ב-ZXing ב-WebAssembly, שנטען מקומית ורק בפעם הראשונה שסורקים.
  */
-const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
-type Detector = { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
-let detectorP: Promise<Detector> | null = null;
-
-function getDetector(): Promise<Detector> {
-  detectorP ??= (async () => {
-    const W = window as unknown as { BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> } };
-    if (W.BarcodeDetector) {
-      try {
-        const sup = (await W.BarcodeDetector.getSupportedFormats?.()) ?? [];
-        if (FORMATS.some((f) => sup.includes(f))) return new W.BarcodeDetector({ formats: FORMATS });
-      } catch { /* ממשיכים לגיבוי */ }
-    }
-    const m = await import('barcode-detector/ponyfill');
-    m.prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasmUrl : prefix + path) } });
-    return new m.BarcodeDetector({ formats: FORMATS as never }) as unknown as Detector;
-  })();
-  detectorP.catch(() => { detectorP = null; });
-  return detectorP;
-}
-
 interface Form { code: string; name: string; brand: string; k: string; p: string; c: string; f: string; sg: string; pack: string }
 const n1 = (v: number) => String(Math.round(v * 10) / 10);
 const num = (v: string) => Number(v.replace(',', '.')) || 0;

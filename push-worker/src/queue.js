@@ -1,4 +1,13 @@
 import { parseAiJson, retryDelayMs, isNoQuota, PHOTO_HINT, sentAtBlock } from '../../src/ai/pure.ts';
+import { applyBarcodeDb } from '../../src/ai/barcodePure.ts';
+import { fetchOff } from '../../src/data/offPure.ts';
+
+/** חיפוש ברקוד ב-Open Food Facts (השרת לא רואה את המוצרים השמורים שלך, האפליקציה משלימה אותם כשהכרטיס מגיע) */
+const offLookup = async (code) => {
+  const r = await fetchOff(code, 8000);
+  if (r.kind === 'off') return r.product.complete ? { name: r.product.name, per100: r.product.per } : null;
+  return r.reason === 'notfound' ? null : 'offline';
+};
 
 /**
  * תור ניתוח ארוחות בשרת: כך הכרטיסים מוכנים גם כשהאפליקציה סגורה כל היום.
@@ -108,7 +117,13 @@ async function runOne(env, cfg, t, it, timeoutMs) {
         let res;
         try { res = parseAiJson(r.text, () => crypto.randomUUID().replace(/-/g, '').slice(0, 8)); } catch (e) { lastErr = String(e?.message ?? e); continue; }
         if (res.fallback && v.json) { lastErr = 'התשובה לא הייתה JSON'; continue; }
-        return { st: 'ok', n, err: undefined, res: { items: res.items, reply: res.reply, slot: res.slot } };
+        // ברקוד שה-AI קרא מהתמונה: ערכי המאגר גוברים על ההערכה שלו
+        let items = res.items;
+        let doubt = res.doubt ?? [];
+        if (items.some((i) => i.barcode)) {
+          try { const e = await applyBarcodeDb(items, offLookup); items = e.items; doubt = [...doubt, ...e.doubts]; } catch { /* נשארים עם מה שה-AI החזיר, והאפליקציה תנסה שוב */ }
+        }
+        return { st: 'ok', n, err: undefined, res: { items, reply: res.reply, slot: res.slot, doubt } };
       }
       lastErr = `${model}: ${r.status} ${r.raw}`.slice(0, 160);
       if (r.kind === 'key') { permanent = 'מפתח ה-Gemini לא תקין או נחסם'; break; }

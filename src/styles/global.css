@@ -1371,3 +1371,10 @@ body.fx .pgc-bars .pgb-f{transform-origin:bottom;animation:pgGrow .55s var(--spr
 .hm-c{aspect-ratio:1.3}
 
 .hm.few .hm-c{aspect-ratio:auto;height:26px}
+
+/* כרטיס ארוחה שה-AI לא בטוח בו */
+.sr-doubt{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:14px;background:rgba(245,194,107,.1);border:1px solid rgba(245,194,107,.28);font-size:13.5px;line-height:1.5;color:var(--tx)}
+.sr-doubt b{display:flex;align-items:center;gap:6px;color:#F5C26B;font-size:13px}
+.sr-doubt b svg{width:16px;height:16px}
+.sr-a .btn.ic{flex:0 0 auto;width:40px;padding:0;display:flex;align-items:center;justify-content:center}
+.sr-a .btn.ic svg{width:17px;height:17px}

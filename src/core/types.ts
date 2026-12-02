@@ -126,7 +126,13 @@ export interface Settings {
 /** ארוחה שנאמרה ל-Siri ומחכה לאישור באפליקציה */
 export interface InboxLine { name: string; label: string; k: number }
 /** כרטיס ארוחה מוכן שהאפליקציה הכינה מראש מהטקסט של Siri */
-export interface InboxCard { src: 'db' | 'ai'; items: TItem[]; lines: InboxLine[]; k: number; p: number; c: number; f: number; note?: string }
+export interface InboxCard { src: 'db' | 'ai'; items: TItem[]; lines: InboxLine[]; k: number; p: number; c: number; f: number; note?: string;
+  /** מה ה-AI לא בטוח בו: הכרטיס מחכה להחלטה (לשוחח או להשאיר כמו שהוא) */
+  doubt?: string[];
+  /** החלטת המשתמש להשאיר את הכרטיס כמו שהוא, למרות הספק */
+  doubtOk?: boolean;
+  /** הפריטים כפי שה-AI החזיר אותם (לפתיחת שיחה על הכרטיס) */
+  ai?: import('../ai/pure').AiItem[] }
 export interface InboxItem { id: string; text: string; ts: number; status?: 'queued' | 'busy' | 'ready' | 'fail'; card?: InboxCard; hasImg?: boolean; thumb?: string; failWhy?: string; srv?: boolean; tries?: number; retryAt?: number; slot?: string }
 
 export interface HealthDay { steps?: number; active?: number; at: number }

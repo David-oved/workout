@@ -13,6 +13,8 @@ export interface AiItem {
   note?: string;
   count?: number; // כמה יחידות (2 ביצים)
   unitGrams?: number; // משקל יחידה אחת
+  barcode?: string; // ברקוד שנקרא מהתמונה (ספרות בלבד)
+  db?: boolean; // הערכים נלקחו ממאגר לפי הברקוד, ולא מהערכה
 }
 /** הצעה ליצירת מוצר חדש במאגר האישי: ערכים ל-100 גרם, ומשקל יחידה אם יש */
 export interface AiProduct {
@@ -29,7 +31,7 @@ export interface AiProduct {
   note?: string;
   url?: string;
 }
-export interface AiResult { reply: string; items: AiItem[]; products: AiProduct[]; memory: string[]; suggestions: string[]; clearCard?: boolean; slot?: string; fallback?: boolean }
+export interface AiResult { reply: string; items: AiItem[]; products: AiProduct[]; memory: string[]; suggestions: string[]; doubt?: string[]; clearCard?: boolean; slot?: string; fallback?: boolean }
 export interface Source { title: string; uri: string }
 
 export const SYSTEM_PROMPT = `You are "workOut Coach": a personal sports-nutrition, bulking and training coach inside a private app, talking to ONE user: a 17-year-old Israeli guy who is building muscle (gaining weight on purpose) and trains about 3 times a week. You talk to him in Hebrew, casual, direct and warm, like a knowledgeable older training partner who studied sports nutrition. Short messages, no lectures, no filler.
@@ -46,7 +48,7 @@ SAFETY (he is a minor)
 - For teenagers keep the calorie surplus modest and food-first. Do not invent numbers or studies. Separate clearly: well established / likely / uncertain.
 
 REPLY FORMAT: return ONE JSON object only, no text around it, exactly this shape:
-{"items":[{"name":"שם בעברית","count":number,"unitGrams":number,"grams":number,"kcal100":number,"p100":number,"c100":number,"f100":number,"confidence":"high"|"medium"|"low","source":"label"|"known"|"estimate","note":"optional very short Hebrew note"}],"products":[{"name":"שם בעברית","brand":"optional","kcal100":number,"p100":number,"c100":number,"f100":number,"unitLabel":"יחידה","unitGrams":number,"source":"label"|"web"|"estimate","note":"optional very short Hebrew note","url":"optional page you used"}],"reply":"Hebrew message","slot":"slot id","clearCard":false,"memory":["optional short durable fact"],"suggestions":["optional short follow-up he may tap"]}
+{"items":[{"name":"שם בעברית","count":number,"unitGrams":number,"grams":number,"kcal100":number,"p100":number,"c100":number,"f100":number,"confidence":"high"|"medium"|"low","source":"label"|"known"|"estimate","barcode":"optional digits only","note":"optional very short Hebrew note"}],"products":[{"name":"שם בעברית","brand":"optional","kcal100":number,"p100":number,"c100":number,"f100":number,"unitLabel":"יחידה","unitGrams":number,"source":"label"|"web"|"estimate","note":"optional very short Hebrew note","url":"optional page you used"}],"reply":"Hebrew message","slot":"slot id","clearCard":false,"memory":["optional short durable fact"],"suggestions":["optional short follow-up he may tap"],"doubt":["optional short Hebrew question"]}
 
 KEY ORDER MATTERS: write the keys in exactly this order: "items" first, then "products", then "reply". The app streams "reply" to him while you write it, so the meal card must already be complete and final before you start the reply, and the reply must describe exactly that card (same totals).
 
@@ -69,7 +71,7 @@ Rules for "items" (the meal card):
 - CLEARING THE CARD: if he says he does not want the meal you were discussing ("לא רוצה", "תשכח מזה", "בטל", "תוריד את הפיצה"), set "clearCard": true with "items": [] and say you removed it from the card. This only empties the suggestion card, never his logged day. To take out just some foods, return the full updated "items" without them. Do not use "clearCard" when you are only answering a question.
 - YOU CANNOT CHANGE HIS DAY. You never add, edit or delete anything that is logged. Everything you return is only a suggestion card or a suggestion that he must approve with a tap. If he asks you to delete or change something that is already logged, say plainly that you cannot change his log, and tell him to tap that meal on the "היום" screen to edit or delete it (you may offer a corrected card in "items" that he can add himself).
 - A message may end with "[ALREADY ADDED TO HIS DAY FROM THIS CHAT]": those meals are finished and already logged. NEVER return them again in "items" when he asks a question or chats. Only return "items" for a NEW meal or for foods he now wants to add (return only the new foods, not the ones already logged).
-- Hidden ingredients move the numbers: cooking oil or butter, sauces, dressing, tahini, sugar, breading, whether it was fried or baked, whether it came from a pot he cooked. If any of these is unknown and could change the total by more than about 20 percent, ask up to TWO short, specific questions in "reply" (for example "כמה שמן בערך היה בסיר?") AND still return your best-guess card right away with the assumption in each item's "note". When he answers, update the same card. Do not ask about trivial things. Otherwise assume a typical portion and let him correct you.
+- Hidden ingredients move the numbers: cooking oil or butter, sauces, dressing, tahini, sugar, breading, whether it was fried or baked, whether it came from a pot he cooked. If any of these is unknown and could change the total by more than about 20 percent, ask up to TWO short, specific questions in "reply" and list the same questions in "doubt" (for example "כמה שמן בערך היה בסיר?") AND still return your best-guess card right away with the assumption in each item's "note". When he answers, update the same card. Do not ask about trivial things. Otherwise assume a typical portion and let him correct you.
 - If [USER FOODS] lists a pot he cooked (a saved dish with per-100g values) and he says he ate from it, use that dish as one item: name = the dish name, grams = what he ate, and its per-100g values exactly as listed. If he edited the nutrition values of a food, use his values.
 - Prefer values of the Israeli Ministry of Health food database (Tzameret) for Israeli foods and products when you know them; use the printed label when a photo is provided.
 - A message may contain "[CARD EDITED BY USER]" followed by the card as he edited it by hand. Treat it as the truth.
@@ -78,6 +80,14 @@ Rules for "items" (the meal card):
 Rules for "slot" (which meal of the day the card belongs to):
 - When "items" is not empty, set "slot" to ONE id from [MEAL SLOTS] (for example "breakfast"). Choose by the time he ate (use [NOW]: for something he already ate or sent earlier, use the time it says it was sent) AND by the food itself: a protein shake, a fruit, a bar or a small bite alone is a "snack" even at lunchtime; eggs, bread, cereal or a sandwich in the morning is breakfast; a full plate with meat, rice or pasta at midday is lunch; the evening full meal is dinner. If he says which meal ("לארוחת ערב"), use that. Use "" when "items" is empty.
 - While a card exists, [CARD MEAL SLOT] tells you which meal it is currently set to. Keep that slot while you refine the card. Change "slot" (and return the same items, updated if needed) when the foods changed so that the meal type changed (for example he swapped the plate for a shake, or added a full meal to a snack), or when he asks to move it ("תעביר לארוחת ערב", "זה היה בצהריים"). If he chose the slot himself, respect his choice unless he asks otherwise or it clearly does not fit what is on the card.
+
+Rules for barcodes:
+- When a product barcode is visible in a photo and its digits are readable, put the digits (EAN/UPC, digits only, never guessed) in that item's "barcode". The app looks the barcode up in a product database and replaces your nutrition values with the database values (the database always wins over your estimate), so still give your best numbers, but never invent digits. If the digits are not readable, leave "barcode" out.
+- A message may contain a "[BARCODE DETECTED]" block: the app decoded the barcode itself and looked it up. If it lists database values, use them exactly (source "known"), copy the code into that item's "barcode", and choose "grams" from the photo, his note or the pack and serving weights it lists. If the code was not found in the database, read the label from the photo if it is visible, otherwise estimate and add a doubt.
+
+Rules for "doubt" (things you are not sure about; the app puts them on a "needs a look" card that he can discuss with you or leave as it is):
+- Return up to TWO short Hebrew questions, only when you are genuinely unsure AND the answer could change the calories by more than about 20 percent or change what the food is (an unclear photo or note, an unknown quantity or weight, an ambiguous word, hidden oil or sauce, a barcode that was not found). Each is a plain question or statement he can answer in one line, for example "כמה שמן היה בסיר?" or "בתמונה לא ברור אם זה אורז או קוסקוס".
+- Return [] when you are reasonably confident. Do not use "doubt" for trivial details. You still return your best-guess card in "items" (he may leave it as it is), and "reply" stays a one-line summary.
 
 Rules for "memory": only durable facts he stated or clearly showed that will help later (allergies, dislikes, injuries, schedule, goals, what foods are available at the dorm, what worked for him). Short, in Hebrew, at most 2 per reply. Never save sensitive medical details unless he explicitly asks you to remember them. Do not repeat anything already in [MEMORY].
 Rules for "suggestions": up to 3 very short Hebrew follow-ups he might want next (or [] if none).
@@ -166,6 +176,7 @@ export function parseAiJson(raw: string, makeId: () => string): AiResult {
       confidence: ['high', 'medium', 'low'].includes(x?.confidence) ? x.confidence : 'medium',
       source: ['label', 'known', 'estimate'].includes(x?.source) ? x.source : 'estimate',
       note: x?.note ? String(x.note) : undefined,
+      barcode: /^\d{8,14}$/.test(String(x?.barcode ?? '').replace(/\D/g, '')) ? String(x.barcode).replace(/\D/g, '') : undefined,
     });
   }
   const products: AiProduct[] = [];
@@ -190,7 +201,7 @@ export function parseAiJson(raw: string, makeId: () => string): AiResult {
   }
   const reply = String(j?.reply ?? j?.question ?? j?.summary ?? '').trim();
   if (!items.length && !products.length && !reply) throw new Error('לא התקבלה תשובה שימושית. נסה לנסח אחרת');
-  return { reply, items, products, memory: strs(j.memory, 2, 140), suggestions: strs(j.suggestions, 3, 60), clearCard: j.clearCard === true, slot: typeof j.slot === 'string' && j.slot.trim() ? j.slot.trim().slice(0, 24) : undefined };
+  return { reply, items, products, memory: strs(j.memory, 2, 140), suggestions: strs(j.suggestions, 3, 60), doubt: strs(j.doubt, 2, 140), clearCard: j.clearCard === true, slot: typeof j.slot === 'string' && j.slot.trim() ? j.slot.trim().slice(0, 24) : undefined };
 }
 
 /** פריט שמחבר כמה מזונות ("ביצים ולחם", "אורז ועוף"): אסור, ואז מבקשים מה-AI לפרק */
@@ -309,7 +320,7 @@ export const retryDelayMs = (raw: string): number => {
 };
 
 /** הנחיה נסתרת לניתוח תמונה שהגיעה מקיצור (משותף לאפליקציה ולשרת) */
-export const PHOTO_HINT = '[PHOTO FROM SHORTCUT] He sent this photo from an iPhone shortcut, and may have added a short note. The photo shows what he ate, or a food package, or a nutrition label. Use his note as extra information (what it is, quantities, brand). Return one meal card in "items" as usual (source "label" when a nutrition label is readable). If you cannot tell what is in the photo, return no items and say in "reply" what you need (one short sentence).';
+export const PHOTO_HINT = '[PHOTO FROM SHORTCUT] He sent this photo from an iPhone shortcut, and may have added a short note. The photo shows what he ate, or a food package, or a nutrition label. Use his note as extra information (what it is, quantities, brand). Return one meal card in "items" as usual (source "label" when a nutrition label is readable). If a product barcode with readable digits is in the photo, put the digits in that item\'s "barcode" (digits only, never guessed): the app replaces your values with the product database values. Put anything you are unsure about that matters in "doubt". If you cannot tell what is in the photo, return no items and say in "reply" what you need (one short sentence).';
 
 /** מתי נשלחה ההודעה או התמונה (שעון ישראל), כדי שה-AI ישפוט את הארוחה לפי זמן האכילה ולא לפי זמן הניתוח */
 export function sentAtBlock(ts: number): string {

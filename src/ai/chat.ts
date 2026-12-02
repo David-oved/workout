@@ -9,6 +9,7 @@ import { macrosOf, tray } from '../ui/tray';
 import { enabledDocs } from './docs';
 import { extractReply, isCombined, itemMacros, type AiItem, type AiProduct, type Source } from './pure';
 import { foodHints, nowBlock } from './hints';
+import { barcodeBlock, enrichItems } from './barcodeApp';
 
 /**
  * שיחה עם ה-AI: הודעות, וכרטיס ארוחה שנבנה ומתעדכן במהלך השיחה.
@@ -256,6 +257,9 @@ async function runTurn() {
         res = { ...again, calls: first.calls + again.calls, trace: [...first.trace, '— פירוק פריט משולב —', ...again.trace] };
       } catch (er) { if (er instanceof UserAbort) throw er; /* נשארים עם התשובה הראשונה */ }
     }
+    // ברקוד שה-AI קרא: ערכי המאגר גוברים על ההערכה שלו
+    const en = await enrichItems(res.items);
+    if (en.items !== res.items) res = { ...res, items: en.items, reply: en.doubts.length ? `${res.reply}\n\n${en.doubts.map((d) => `- ${d}`).join('\n')}` : res.reply };
     // ה-AI חזר עם אותה ארוחה שכבר נוספה? לא פותחים כרטיס כפול
     const lastCard = [...chat.get().messages].reverse().find((m) => m.card === 'added' || m.card === 'draft');
     if (lastCard?.card === 'added' && res.items.length && sameMeal(res.items, lastCard.items ?? [])) res = { ...res, items: [] };
@@ -331,7 +335,31 @@ export async function sendMessage(text: string, files: Attachment[], opts?: { pr
   };
   fileData.set(m.id, files.map((f) => ({ mime: f.mime, data: f.data })));
   setChat((s) => ({ ...s, messages: [...s.messages, m] }));
+  // תמונה עם ברקוד: האפליקציה מפענחת אותו ובודקת במאגר, וה-AI מקבל את הערכים (המאגר גובר על הערכה)
+  if (files.some((f) => f.mime.startsWith('image/'))) {
+    setChat((s) => ({ ...s, busy: true }));
+    stage('בודק אם יש ברקוד בתמונה');
+    const bc = await barcodeBlock(files.map((f) => ({ data: f.data, mime: f.mime }))).catch(() => '');
+    if (bc) patchMsg(m.id, (x) => ({ ...x, hint: x.hint ? `${x.hint}\n\n${bc}` : bc }));
+    clearStages();
+    setChat((s) => ({ ...s, busy: false }));
+  }
   await runTurn();
+}
+
+/**
+ * פותח שיחה שכבר יש בה כרטיס (למשל מארוחה שהקיצור הכין): הודעה של המשתמש וכרטיס טיוטה מה-AI, בלי קריאה ל-AI.
+ * ממשיכים בכתיבה רגילה, וה-AI מעדכן את אותו כרטיס.
+ */
+export function seedChat(user: { text: string; files: Attachment[] }, ai: { text: string; items: AiItem[]; slot?: string }) {
+  const um: Msg = { id: uid(), role: 'user', text: user.text, images: user.files.filter((f) => f.mime.startsWith('image/') && f.url).map((f) => f.url!) };
+  fileData.set(um.id, user.files.map((f) => ({ mime: f.mime, data: f.data })));
+  const am: Msg = { id: uid(), role: 'ai', text: ai.text, sent: ai.items, items: ai.items, card: 'draft', slot: ai.slot };
+  setChat((s) => ({
+    ...s,
+    error: undefined, detail: undefined, quota: undefined,
+    messages: [...s.messages.map((m) => (m.card === 'draft' ? { ...m, items: undefined, card: 'old' as const } : m)), um, am],
+  }));
 }
 
 export const retryLast = () => (chat.get().busy ? undefined : runTurn());

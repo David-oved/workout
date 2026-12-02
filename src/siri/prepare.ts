@@ -9,7 +9,8 @@ import { aiState, chatTurn } from '../ai/gemini';
 import { PHOTO_HINT, sentAtBlock, type AiItem } from '../ai/pure';
 import { buildAppData } from '../ai/context';
 import { foodHints } from '../ai/hints';
-import { sendMessage } from '../ai/chat';
+import { seedChat, sendMessage } from '../ai/chat';
+import { barcodeBlock, enrichItems } from '../ai/barcodeApp';
 import { macrosOf, makeEntries, tray, trayAddDish, trayAddFood, trayClear, type TItem } from '../ui/tray';
 import { guessSlot, openAdd, toast } from '../ui/ui';
 import type { InboxCard, InboxItem } from '../core/types';
@@ -52,10 +53,33 @@ const trayOf = (list: AiItem[]): TItem[] =>
 /** תוצאה שהשרת הכין: כרטיס מוכן, או הסבר של ה-AI למה אי אפשר */
 const validSlot = (id?: string) => (id && store.get().settings.slots.some((x) => x.id === id) ? id : undefined);
 
-export function applyServerResult(it: InboxItem, res: { items: AiItem[]; reply?: string; slot?: string }) {
-  if (res.items?.length) patch(it.id, { slot: it.slot ?? validSlot(res.slot), status: 'ready', srv: false, tries: undefined, retryAt: undefined, failWhy: undefined, card: { ...cardOf(trayOf(res.items), 'ai'), note: res.reply } });
+type AiRes = { items: AiItem[]; reply?: string; slot?: string; doubt?: string[] };
+
+/** מה שה-AI לא בטוח בו: מה שהוא ציין, מה שעלה מבדיקת הברקוד, ופריט שסימן כ"ביטחון נמוך" */
+function doubtsOf(items: AiItem[], said: string[] | undefined, extra: string[]): string[] {
+  const out = [...(said ?? []), ...extra];
+  if (!out.length) for (const i of items) if (i.confidence === 'low' && !i.db) out.push(`לא בטוח לגבי ״${i.name}״ (כמות או סוג)`);
+  return [...new Set(out.map((x) => x.trim()).filter(Boolean))].slice(0, 3);
+}
+
+/** כרטיס מוכן מתשובת AI: ערכי מאגר לפי ברקוד גוברים על הערכה, וספקות מסומנים על הכרטיס */
+async function cardFromAi(res: AiRes): Promise<InboxCard> {
+  const e = await enrichItems(res.items);
+  const doubt = doubtsOf(e.items, res.doubt, e.doubts);
+  return { ...cardOf(trayOf(e.items), 'ai'), note: res.reply, ai: e.items, ...(doubt.length ? { doubt } : {}) };
+}
+
+export async function applyServerResult(it: InboxItem, res: AiRes) {
+  if (res.items?.length) patch(it.id, { slot: it.slot ?? validSlot(res.slot), status: 'ready', srv: false, tries: undefined, retryAt: undefined, failWhy: undefined, card: await cardFromAi(res) });
   else patch(it.id, { status: 'fail', srv: false, tries: undefined, retryAt: undefined, failWhy: res.reply || (it.hasImg ? 'לא הצלחתי לזהות מה בתמונה' : 'לא הצלחתי להבין לבד') });
 }
+
+/** כרטיס שמחכה להחלטה: ה-AI לא בטוח, ועוד לא בחרת לשוחח או להשאיר */
+export const inDoubt = (it: InboxItem) => it.status === 'ready' && !!it.card?.doubt?.length && !it.card.doubtOk;
+/** כרטיס מוכן להוספה בלחיצה אחת (בלי ספק פתוח) */
+export const isReady = (it: InboxItem) => it.status === 'ready' && !!it.card && !inDoubt(it);
+/** "השאר כמו שזה": מקבל את הכרטיס כפי שהוא, והספק נסגר */
+export const keepAsIs = (it: InboxItem) => { if (it.card) patch(it.id, { card: { ...it.card, doubtOk: true } }); };
 
 /** תקלה זמנית (אין רשת, הגבלת קצב, שגיאת שרת, איטי מדי): שווה לנסות שוב */
 function transient(e: unknown): boolean {
@@ -75,10 +99,11 @@ async function attemptImage(it: InboxItem): Promise<Out> {
   const today = todayKey(store.get().settings.resetHour);
   const hints = it.text ? await foodHints(it.text).catch(() => '') : '';
   const ask = it.text || 'זו תמונה של מה שאכלתי. זהה מה יש בה והערך כמויות.';
-  const text = `${ask}\n\n${PHOTO_HINT}${hints ? `\n\n${hints}` : ''}\n\n${sentAtBlock(it.ts)}\n\n${buildAppData(today)}`;
+  const bc = await barcodeBlock([img]).catch(() => '');
+  const text = `${ask}\n\n${PHOTO_HINT}${bc ? `\n\n${bc}` : ''}${hints ? `\n\n${hints}` : ''}\n\n${sentAtBlock(it.ts)}\n\n${buildAppData(today)}`;
   try {
     const res = await chatTurn([{ role: 'user', text, images: [img] }], {});
-    applyServerResult(it, { items: res.items, reply: res.reply, slot: res.slot });
+    await applyServerResult(it, { items: res.items, reply: res.reply, slot: res.slot, doubt: res.doubt });
     return 'done';
   } catch (e) {
     if (transient(e)) return { retry: (e as Error).message || 'תקלה זמנית' };
@@ -96,7 +121,7 @@ async function attemptText(it: InboxItem, last: boolean): Promise<Out> {
       const text = `${it.text}${hints ? `\n\n${hints}` : ''}\n\n${sentAtBlock(it.ts)}\n\n${buildAppData(today)}`;
       const res = await chatTurn([{ role: 'user', text }], {});
       if (res.items.length) {
-        patch(it.id, { slot: it.slot ?? validSlot(res.slot), status: 'ready', srv: false, tries: undefined, retryAt: undefined, failWhy: undefined, card: { ...cardOf(trayOf(res.items), 'ai'), note: res.reply } });
+        await applyServerResult(it, { items: res.items, reply: res.reply, slot: res.slot, doubt: res.doubt });
         return 'done';
       }
     } catch (e) {
@@ -218,7 +243,8 @@ export function logInbox(it: InboxItem) {
 
 /** מוסיף את כל הכרטיסים המוכנים לפי הסדר, ביטול אחד מחזיר את כולם */
 export function logAllInbox() {
-  const ready = store.get().inbox.filter((x) => x.status === 'ready' && x.card).sort((a, b) => a.ts - b.ts);
+  // כרטיסים בספק לא נכנסים "בהוסף הכל": קודם מחליטים עליהם (לשוחח או להשאיר כמו שהם)
+  const ready = store.get().inbox.filter(isReady).sort((a, b) => a.ts - b.ts);
   const undos = ready.map(logOne).filter((u): u is () => void => !!u);
   if (!undos.length) return;
   toast(`נוספו ${undos.length} ארוחות`, () => [...undos].reverse().forEach((u) => u()));
@@ -233,15 +259,39 @@ export function editInbox(it: InboxItem) {
   else openAdd(sl, date, null, it.text);
 }
 
-/** כשהניתוח האוטומטי של תמונה לא הצליח: פותח את הצ'אט ושולח אליו את אותה תמונה, כדי לדייק יחד */
+/** פריטי הכרטיס בצורה ש-AI מבין (לפתיחת שיחה על כרטיס קיים) */
+function aiItemsOf(card: InboxCard): AiItem[] {
+  if (card.ai?.length) return card.ai;
+  return card.items.map((t) => {
+    const m = macrosOf(t);
+    const grams = Math.max(1, Math.round(t.unit === 'g' ? t.amount : t.amount * (t.unitG ?? 100)));
+    const x = 100 / grams;
+    return { id: uid(), name: t.name, grams, kcal100: Math.round(m.k * x), p100: Math.round(m.p * x * 10) / 10, c100: Math.round(m.c * x * 10) / 10, f100: Math.round(m.f * x * 10) / 10, confidence: t.conf ?? 'medium', source: t.est ? 'estimate' : 'known' };
+  });
+}
+
+/**
+ * פותח שיחה עם ה-AI על הפריט. כרטיס מוכן עובר לשיחה כמו שהוא (כולל מה שה-AI לא היה בטוח בו), ואפשר לערוך אותו בכתיבה.
+ * בלי כרטיס (נכשל): שולח לו שוב את אותה תמונה או הודעה, כדי לדייק יחד.
+ */
 export async function chatInbox(it: InboxItem) {
   const img = await get<{ data: string; mime: string }>('wo:inbox-img:' + it.id).catch(() => undefined);
   const sl = slotOf(it);
   const date = dayOf(it);
+  const card = it.card;
   actions.dismissInbox(it.id);
   openAdd(sl, date, 'chat');
   if (!aiState.get().configured) return;
-  void sendMessage(it.text || 'זו תמונה של מה שאכלתי. מה יש בה?', img ? [{ data: img.data, mime: img.mime, url: `data:${img.mime};base64,${img.data}` }] : []);
+  const files = img ? [{ data: img.data, mime: img.mime, url: `data:${img.mime};base64,${img.data}` }] : [];
+  if (card && it.status === 'ready') {
+    const q = card.doubt?.length ? card.doubt : [];
+    const text = q.length
+      ? `הכנתי כרטיס מהקיצור, אבל לא הייתי בטוח בכמה דברים:\n${q.map((x) => `- ${x}`).join('\n')}\nאפשר לענות בקצרה ואעדכן את הכרטיס.`
+      : `זה הכרטיס שהכנתי מהקיצור (${card.k} קל׳, ${card.p} ג׳ חלבון). מה לתקן? כתוב לי ואעדכן.`;
+    seedChat({ text: it.text || (files.length ? 'תמונה מהקיצור' : 'הודעה מהקיצור'), files }, { text, items: aiItemsOf(card), slot: sl });
+    return;
+  }
+  void sendMessage(it.text || 'זו תמונה של מה שאכלתי. מה יש בה?', files);
 }
 
 /** ניסיון חוזר ידני אחרי כשל */
