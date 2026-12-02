@@ -23,7 +23,7 @@ const TTL = 14 * 86400;
 const inboxKey = (t) => `inbox:${t}`;
 const imgKey = (t, id) => `img:${t}:${id}`;
 const cfgKey = (t) => `cfg:${t}`;
-const lockKey = (t) => `lock:${t}`;
+const lockKey = (t, id) => `lock:${t}:${id}`;
 
 export const loadInbox = async (env, t) => { try { const s = await env.SUBS.get(inboxKey(t)); return s ? JSON.parse(s) : []; } catch { return []; } };
 const ACT = 'act';
@@ -89,7 +89,7 @@ async function callGemini(cfg, model, level, system, parts, hasImg, timeoutMs, j
 }
 
 /** מנתח פריט אחד. מחזיר את מה שצריך לעדכן בפריט */
-async function runOne(env, cfg, t, it, timeoutMs) {
+async function runOne(env, cfg, t, it, o) {
   const n = (it.n ?? 0) + 1;
   let img = null;
   if (it.img) {
@@ -104,15 +104,20 @@ async function runOne(env, cfg, t, it, timeoutMs) {
   if (!models.length) return { st: 'fail', n, err: 'אין מודל מוגדר. פתח את האפליקציה פעם אחת' };
 
   const t0 = Date.now();
+  const hard = o.hardMs ?? 150_000; // אחרי הזמן הזה לא מתחילים קריאה חדשה (בריצה מיידית מוגבלים ל-30 שניות)
+  let outOfTime = false;
+  let slow = false; // היו רק פסקי זמן (המודל איטי), לא שגיאה של Gemini
   let delay = 0; // השהיה מוצעת (שניות) אם הכשל זמני
+  let rate = false;
   let temp = false;
   let lastErr = '';
   let permanent = '';
   for (const model of models.slice(0, 3)) {
     const lvl = cfg.think?.[model];
-    if (Date.now() - t0 > 150_000) { temp = true; break; } // לא מחזיקים את הנעילה יותר מדי
+    if (Date.now() - t0 > hard - 4000) { temp = true; outOfTime = true; break; }
     for (const v of lvl ? [{ lvl, json: true }, { lvl: undefined, json: true }, { lvl: undefined, json: false }] : [{ lvl: undefined, json: true }, { lvl: undefined, json: false }]) {
-      const r = await callGemini(cfg, model, v.lvl, cfg.system ?? '', parts, !!img, timeoutMs, v.json);
+      if (Date.now() - t0 > hard - 4000) { temp = true; outOfTime = true; break; }
+      const r = await callGemini(cfg, model, v.lvl, cfg.system ?? '', parts, !!img, Math.min(o.timeoutMs, Math.max(4000, hard - (Date.now() - t0))), v.json);
       if (r.ok) {
         let res;
         try { res = parseAiJson(r.text, () => crypto.randomUUID().replace(/-/g, '').slice(0, 8)); } catch (e) { lastErr = String(e?.message ?? e); continue; }
@@ -129,46 +134,60 @@ async function runOne(env, cfg, t, it, timeoutMs) {
       if (r.kind === 'key') { permanent = 'מפתח ה-Gemini לא תקין או נחסם'; break; }
       if (r.kind === 'blocked') { permanent = 'Gemini חסם את הבקשה (' + r.raw + ')'; break; }
       if (r.kind === 'quota') break; // אין מכסה במודל הזה: למודל הבא
-      if (r.kind === 'rate') { temp = true; delay = Math.max(delay, Math.ceil(retryDelayMs(r.raw) / 1000)); break; }
+      if (r.kind === 'rate') { temp = true; rate = true; delay = Math.max(delay, Math.ceil(retryDelayMs(r.raw) / 1000)); break; }
+      // פסק זמן: המודל איטי, אין טעם לנסות אותו שוב בווריאציה אחרת. עוברים למודל הבא
+      if (r.kind === 'temp' && r.raw === 'timeout') { temp = true; slow = true; break; }
       if (r.kind === 'temp') { temp = true; continue; }
       // bad (400 וכד'): אולי רמת חשיבה לא נתמכת, מנסים בלי
     }
-    if (permanent) break;
+    if (permanent || outOfTime) break;
   }
   if (permanent) return { st: 'fail', n, err: permanent };
-  if (temp && n < MAX_TRIES) return { st: 'r', n, at: Date.now() + Math.max(delay, BACKOFF_S[Math.min(n - 1, BACKOFF_S.length - 1)]) * 1000, err: lastErr, temp: true };
+  // לא נגמר בגלל שגיאה של Gemini אלא בגלל הזמן (איטי): מיד לריצה הבאה, בלי המתנה מיותרת
+  if (temp && !rate && (slow || outOfTime) && n < MAX_TRIES) return { st: 'r', n, at: Date.now(), err: 'המודל איטי, ינסה שוב מיד', temp: true };
+  if (temp && n < MAX_TRIES) return { st: 'r', n, at: Date.now() + Math.max(delay, BACKOFF_S[Math.min(n - 1, BACKOFF_S.length - 1)]) * 1000, err: lastErr, temp: true, rate };
   if (!temp && n < 3) return { st: 'r', n, at: Date.now() + BACKOFF_S[Math.min(n - 1, BACKOFF_S.length - 1)] * 1000, err: lastErr };
   return { st: 'fail', n, err: lastErr || 'הניתוח נכשל' };
 }
 
 /**
- * עובר על התור של משתמש אחד לפי הסדר. budgetMs: כמה זמן מותר להתחיל פריטים חדשים.
+ * מנתח את הפריטים הממתינים של משתמש אחד. אין סדר חובה ואין נעילה כללית: לכל פריט נעילה משלו (עם תפוגה קצרה),
+ * כך ששני צילומים שנשלחים ברצף מנותחים במקביל, ופריט איטי או תקוע לא עוצר את האחרים.
+ * o.only: רק הפריט הזה (ריצה מיידית אחרי שליחה). o.budgetMs: כמה זמן מותר להתחיל פריטים חדשים. o.leaseMs: תוקף הנעילה.
  * בלי מפתח שמור בשרת לא עושה כלום (האפליקציה תנתח כשהיא נפתחת).
  */
 export async function processToken(env, t, o) {
   const cfg = await loadCfg(env, t);
   if (!cfg?.key) { await unmarkActive(env, t); return; }
-  const lock = Number(await env.SUBS.get(lockKey(t)));
-  if (lock && Date.now() - lock < 280_000) return; // סבב אחר כבר רץ
   const started = Date.now();
-  let lockAt = 0;
+  const tried = new Set();
   try {
     for (;;) {
       if (Date.now() - started > o.budgetMs) break;
       const now = Date.now();
       const list = await loadInbox(env, t);
       const next = list
+        .filter((x) => !tried.has(x.id) && (!o.only || x.id === o.only))
         .filter((x) => x.st === 'q' || x.st === undefined || (x.st === 'r' && (x.at ?? 0) <= now) || (x.st === 'w' && now - (x.wAt ?? 0) > 200_000))
         .sort((a, b) => a.ts - b.ts)[0];
       if (!next) break;
-      if (Date.now() - lockAt > 50_000) { lockAt = Date.now(); await env.SUBS.put(lockKey(t), String(lockAt), { expirationTtl: 300 }); }
-      const r = await runOne(env, cfg, t, next, o.timeoutMs);
-      await patchItem(env, t, next.id, r);
-      // כשל זמני (רשת, מכסה): עוצרים את הסבב כדי לא להציף, וממשיכים בדקה הבאה
-      if (r.st === 'r' && r.temp) break;
+      tried.add(next.id);
+      // נעילה של הפריט הזה בלבד. נעילה שפגה (הריצה נקטעה) לא חוסמת
+      const lk = lockKey(t, next.id);
+      const until = Number(await env.SUBS.get(lk));
+      if (until && Date.now() < until) continue;
+      await env.SUBS.put(lk, String(Date.now() + (o.leaseMs ?? 60_000)), { expirationTtl: 120 });
+      let r;
+      try {
+        r = await runOne(env, cfg, t, next, o);
+        await patchItem(env, t, next.id, r);
+      } finally {
+        try { await env.SUBS.delete(lk); } catch { /* ignore */ }
+      }
+      // הגבלת קצב של Gemini: עוצרים את הסבב כדי לא להציף. כל כשל אחר לא עוצר את שאר הפריטים
+      if (r.rate) break;
     }
   } finally {
-    if (lockAt) { try { await env.SUBS.delete(lockKey(t)); } catch { /* ignore */ } }
     // אין יותר מה לנתח: יוצאים מהרשימה, והשעון לא ייגע ב-KV בשבילו
     try { if (!(await loadInbox(env, t)).some(pending)) await unmarkActive(env, t); } catch { /* ignore */ }
   }
@@ -177,7 +196,7 @@ export async function processToken(env, t, o) {
 /** כל התורים עם פריטים שממתינים (נקרא מהשעון, כל דקה) */
 export async function processAll(env) {
   for (const t of await loadAct(env)) {
-    try { await processToken(env, t, { budgetMs: 8 * 60_000, timeoutMs: 90_000 }); } catch { /* ממשיכים לבא */ }
+    try { await processToken(env, t, { budgetMs: 8 * 60_000, timeoutMs: 90_000, hardMs: 150_000, leaseMs: 280_000 }); } catch { /* ממשיכים לבא */ }
   }
 }
 

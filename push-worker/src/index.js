@@ -150,7 +150,8 @@ async function siri(req, env, url, token, action, ctx) {
     await env.SUBS.put(inboxKey(token), JSON.stringify(list.slice(-20)), { expirationTtl: 14 * 86400 });
     await markActive(env, token);
     // ניתוח מיידי ברקע (ואם לא הספיק, השעון ממשיך כל דקה)
-    if (ctx) ctx.waitUntil(processToken(env, token, { budgetMs: 15_000, timeoutMs: 24_000 }).catch(() => undefined));
+    // ניתוח מיידי של הפריט הזה בלבד, ברקע (ריצה ברקע מוגבלת ל-30 שניות, לכן 26 שניות לכל היותר; אם לא הספיק, השעון ממשיך בדקה הבאה)
+    if (ctx) ctx.waitUntil(processToken(env, token, { only: id, budgetMs: 5_000, timeoutMs: 24_000, hardMs: 26_000, leaseMs: 35_000 }).catch(() => undefined));
     return new Response(img ? 'התמונה נרשמה ✓' : action === 'photo' ? `נרשם ✓ אבל בלי תמונה. הגיע: ${seen.join(' ') || ctype || 'כלום'}` : 'נרשם ✓', { headers: { ...TXT, ...cors(req) } });
   }
   if (action.startsWith('img/')) {
@@ -169,7 +170,7 @@ async function siri(req, env, url, token, action, ctx) {
     for (const [k, v] of Object.entries(b.think && typeof b.think === 'object' ? b.think : {})) if (typeof v === 'string') think[String(k).slice(0, 60)] = v.slice(0, 12);
     await markActive(env, token);
     await saveCfg(env, token, { key: b.key, vision: list(b.vision), text: list(b.text), think, system: String(b.system ?? '').slice(0, 24000), ctx: String(b.ctx ?? '').slice(0, 24000), at: Date.now() });
-    if (ctx) ctx.waitUntil(processToken(env, token, { budgetMs: 15_000, timeoutMs: 24_000 }).catch(() => undefined));
+    if (ctx) ctx.waitUntil(processToken(env, token, { budgetMs: 15_000, timeoutMs: 24_000, hardMs: 26_000, leaseMs: 35_000 }).catch(() => undefined));
     return json(req, { ok: true });
   }
   // מה נשאר להיום: האפליקציה מעדכנת, והקיצור (בקשת GET) מקבל משפט מוכן להקראה

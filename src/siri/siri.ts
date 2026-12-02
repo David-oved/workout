@@ -69,7 +69,8 @@ interface SrvItem { id: string; text: string; ts: number; img?: string; st?: 'q'
 
 let syncing = false;
 let failures = 0; // כמה סנכרונים רצופים נכשלו (רשת חלשה): מאריך את ההמתנה בין ניסיונות
-const TAKEOVER_MS = 10 * 60_000; // פריט שהשרת לא סיים תוך 10 דקות: האפליקציה משתלטת
+/** פריט שהשרת לא סיים תוך 30 שניות (ניסיון השרת הראשון מוגבל ל-26 שניות): האפליקציה פתוחה, אז היא מנתחת בעצמה מיד ולא מחכה לשרת */
+const TAKEOVER_MS = 30_000;
 
 /** מוריד תמונה מהשרת, מכווץ ושומר במכשיר. זורק שגיאה אם לא הצליח (ננסה שוב בסנכרון הבא) */
 async function fetchImage(x: SrvItem): Promise<{ hasImg: true; thumb: string }> {
