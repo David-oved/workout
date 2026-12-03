@@ -2,6 +2,7 @@ import { render } from 'preact';
 import './styles/global.css';
 import './styles/skins.css';
 import './styles/skins-real.css';
+import './styles/lite.css';
 import { loadState, store } from './core/state';
 import { setUi } from './ui/ui';
 import { todayKey } from './core/dates';

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { ScanBarcode, ScanLine, Check, HelpCircle, X, Plus, Minus, Sparkles, Camera, Paperclip, ArrowUp, ChevronDown, Star, Globe, Brain, ChevronRight, Pencil, Info, MessageSquarePlus, Utensils, History, PencilLine, Square } from 'lucide-preact';
+import { ScanBarcode, ScanLine, Check, HelpCircle, X, Plus, Minus, Sparkles, Camera, Paperclip, ArrowUp, ChevronDown, Star, Globe, Brain, ChevronRight, Pencil, Info, MessageSquarePlus, Utensils, History, PencilLine, Square, ListChecks } from 'lucide-preact';
 import { store } from '../core/state';
 import { actions } from '../core/actions';
 import { dayInfo, fmt } from '../core/calc';
@@ -45,7 +45,8 @@ export function AddScreen() {
   const dbReady = dbState.use((x) => x.ready);
 
   const [q, setQ] = useState('');
-  const [view, setView] = useState<'tiles' | 'chat'>('tiles');
+  /** home: מסך הפתיחה הנקי (כתיבה, צילום, סריקה, בחירה) · tiles: בחירה ידנית מהרשימות · chat: שיחה עם ה-AI */
+  const [view, setView] = useState<'home' | 'tiles' | 'chat'>('home');
   const [tab, setTab] = useState<Tab>('meal');
   const [more, setMore] = useState(false);
   const [editTiles, setEditTiles] = useState(false);
@@ -75,7 +76,7 @@ export function AddScreen() {
     void loadDb();
     setPropMsg(null); setQ(''); setHistOpen(false); setAlt({}); setFiles([]); setOpenRow(null); setSlotOpen(false); setMore(false); setSheet(null); setErr(''); setEditTiles(false); setTrayOpen(true);
     const toChat = addView === 'chat' || !!draftOf(chat.get().messages);
-    setView(toChat ? 'chat' : 'tiles');
+    setView(toChat ? 'chat' : 'home');
     setTrayOpen(!toChat);
     // טקסט שהגיע מ-Siri: ה-AI מנתח אותו מיד, ובלי AI הוא נכנס לחיפוש החכם
     const trItems = ui.get().addTray;
@@ -149,6 +150,23 @@ export function AddScreen() {
   const close = () => setUi({ addOpen: false });
   const goChat = () => { setView('chat'); setTrayOpen(false); };
   const goTiles = () => { setView('tiles'); setTrayOpen(true); };
+  const goHome = () => { setView('home'); setTrayOpen(true); setQ(''); setHistOpen(false); };
+  /** כתיבה במסך הפתיחה: עם AI הולך לשיחה, בלי AI נכנס לחיפוש החכם המקומי */
+  const homeSubmit = () => {
+    if (!q.trim()) return;
+    if (configured) submit(); else goTiles();
+  };
+  /** צילום ממסך הפתיחה: נשלח ל-AI מיד (צלחת, תווית או ברקוד), וממשיכים לתקן בשיחה */
+  const sendPhotos = async (picked: File[]) => {
+    if (!picked.length) return;
+    setFileBusy(true);
+    try {
+      const out = await Promise.all(picked.slice(0, 3).map((f) => fileToAttachment(f)));
+      goChat();
+      if (configured) void sendMessage('', out);
+    } catch (er) { toast((er as Error).message); }
+    setFileBusy(false);
+  };
   const scrollTop = () => { const b = bodyRef.current; if (b) b.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const submit = (override?: string) => {
@@ -355,11 +373,9 @@ export function AddScreen() {
   const searchBar = (
     <div class="g as-in">
       <Sparkles />
-      <input ref={inRef} value={q} placeholder="ספר ל-AI מה אכלת, או חפש מזון…" autocomplete="off" enterkeyhint="send"
+      <input ref={inRef} value={q} placeholder="חפש מזון, או כתוב ארוחה…" autocomplete="off" enterkeyhint="send"
         onInput={(e) => setQ((e.target as HTMLInputElement).value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }} />
-      <button class="ic" aria-label="סרוק ברקוד" onClick={() => { unlockAudio(); openScanner(); }}><ScanBarcode /></button>
-      <button class="ic" aria-label="צרף תמונה או PDF" disabled={files.length >= 3} onClick={() => openCamera((f) => void addChatFiles(f))}><Camera /></button>
       {(q.trim() || files.length > 0) && <button class="ic go" aria-label="שלח ל-AI" onClick={() => submit()}><ArrowUp /></button>}
     </div>
   );
@@ -386,11 +402,37 @@ export function AddScreen() {
     </div>
   );
 
+  /** מסך הפתיחה: ארבע דרכים בלבד. כתיבה (למעלה), ואז צילום, סריקה ובחירה */
+  const homeEl = (
+    <div class="ah">
+      <div class="g ah-q">
+        <textarea rows={1} value={q} placeholder="ספר מה אכלת…" enterkeyhint="send" aria-label="ספר מה אכלת"
+          onInput={(e) => { const el = e.target as HTMLTextAreaElement; setQ(el.value); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); homeSubmit(); } }} />
+        <button class={'ah-go' + (q.trim() ? ' on' : '')} aria-label="שלח" disabled={!q.trim()} onClick={homeSubmit}><ArrowUp /></button>
+      </div>
+      <div class="ah-t">
+        <button class="g ah-b" onClick={() => openCamera((f) => void sendPhotos(f))} disabled={fileBusy}>
+          <i><Camera /></i><b>צילום</b><small>צלחת או תווית</small>
+        </button>
+        <button class="g ah-b" onClick={() => { unlockAudio(); openScanner(); }}>
+          <i><ScanBarcode /></i><b>סריקה</b><small>ברקוד של מוצר</small>
+        </button>
+        <button class="g ah-b" onClick={goTiles}>
+          <i><ListChecks /></i><b>בחירה</b><small>מהרשימות שלי</small>
+        </button>
+      </div>
+      {ch.messages.length > 0 && (
+        <button class="ah-live" onClick={goChat}><Sparkles /><span>המשך שיחה: {lastUser.slice(0, 32) || `${ch.messages.length} הודעות`}</span><ChevronRight size={18} style={{ transform: 'scaleX(-1)' }} /></button>
+      )}
+    </div>
+  );
+
   return (
     <BigSheet open={open} onClose={close}>
       {view === 'chat' ? (
         <div class="as-top ctop">
-          <button class="ct-back" aria-label="חזרה לחיפוש" onClick={goTiles}><ChevronRight /></button>
+          <button class="ct-back" aria-label="חזרה" onClick={goHome}><ChevronRight /></button>
           <div class="ct-t">
             <b>{hist.length > 0 ? 'שיחה' : 'שיחה עם AI'}</b>
             <small class="num">{date !== today ? `${dayLabel(date, today)} · ` : ''}{info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} ח׳` : 'יום חופש, לא נספר'}</small>
@@ -400,13 +442,24 @@ export function AddScreen() {
           <button class={'as-pill' + (slotOpen ? ' open' : '')} onClick={() => setSlotOpen((v) => !v)}>{slotName}<ChevronDown /></button>
           <button class="as-x" aria-label="סגור" onClick={close}><X /></button>
         </div>
+      ) : view === 'tiles' ? (
+        <div class="as-top ctop">
+          <button class="ct-back" aria-label="חזרה" onClick={goHome}><ChevronRight /></button>
+          <div class="ct-t">
+            <b>בחירה מהרשימות</b>
+            <small class="num">{dayLabel(date, today)} · {info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} ח׳` : 'יום חופש, לא נספר'}</small>
+          </div>
+          <button class={'as-pill' + (slotOpen ? ' open' : '')} onClick={() => setSlotOpen((v) => !v)}>{slotName}<ChevronDown /></button>
+          <button class="as-x" aria-label="סגור" onClick={close}><X /></button>
+        </div>
       ) : (
         <div class="as-top">
           <div>
             <div class="as-ti">מה אכלת?</div>
-            <div class="as-su num">{dayLabel(date, today)} · {info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} גרם חלבון` : 'יום חופש, לא נספר בסטטיסטיקה'}</div>
+            <div class="as-su num">{date !== today ? `${dayLabel(date, today)} · ` : ''}{info.tracked ? `נשארו ${fmt(Math.max(0, remK))} קל׳ · ${remP} ח׳` : 'יום חופש, לא נספר'}</div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {hist.length > 0 && <button class="ct-back" aria-label="שיחות קודמות" onClick={() => { goChat(); setHistOpen(true); }}><History /></button>}
             <button class={'as-pill' + (slotOpen ? ' open' : '')} onClick={() => setSlotOpen((v) => !v)}>{slotName}<ChevronDown /></button>
             <button class="as-x" aria-label="סגור" onClick={close}><X /></button>
           </div>
@@ -417,8 +470,8 @@ export function AddScreen() {
           {s.settings.slots.map((sl) => <button class={'chip' + (sl.id === slot ? ' on' : '')} onClick={() => { setUi({ addSlot: sl.id }); setSlotOpen(false); }}>{sl.name}</button>)}
         </div>
       )}
-      {view !== 'chat' && searchBar}
-      {view !== 'chat' && filesStrip}
+      {view === 'tiles' && searchBar}
+      {view === 'tiles' && filesStrip}
       <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple style={{ display: 'none' }} onChange={onFiles} />
 
       <div class={'as-body' + (view === 'chat' ? ' chat' : '')} ref={bodyRef} style={{ paddingBottom: view === 'chat' ? 8 : showTray ? (trayOpen ? 430 : 190) : 100 }}>
@@ -442,7 +495,7 @@ export function AddScreen() {
               setTimeout(() => { const el = taRef.current; if (el) { el.focus(); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; el.setSelectionRange(t.length, t.length); } }, 80);
             }} />
           </>
-        ) : q.trim() ? (
+        ) : view === 'home' ? homeEl : q.trim() ? (
           <div class="as-res">
             {np && (
               <div class="g as-np">
@@ -513,18 +566,6 @@ export function AddScreen() {
           </div>
         ) : (
           <>
-            {ch.messages.length > 0 && (
-              <div class="g as-live">
-                <Sparkles />
-                <button class="lv" onClick={() => goChat()}>
-                  <b>שיחה פעילה עם ה-AI</b>
-                  <small>{lastUser.slice(0, 40) || `${ch.messages.length} הודעות`}</small>
-                </button>
-                <button class="lb" onClick={() => goChat()}>המשך</button>
-                <button class="lb" onClick={newChat}>חדשה</button>
-              </div>
-            )}
-            {hist.length > 0 && <button class="as-hist" onClick={() => { goChat(); setHistOpen(true); }}><History />שיחות קודמות ({hist.length})</button>}
             {gap.list.length > 0 && (
               <div class="as-gapc">
                 <span>חסרים לך עוד {Math.round(remP)} ג׳ חלבון</span>

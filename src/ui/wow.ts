@@ -1,4 +1,5 @@
 import { store } from '../core/state';
+import { ui } from './ui';
 
 /**
  * אפקטי "וואו": רקע חי (זוהרות שנעות ואבקת אור צפה שמגיבה לאצבע) ומעגל מים בכל לחיצה.
@@ -9,6 +10,16 @@ const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce
 export const wowOn = () => store.get().settings.show.wow !== false && !reduced();
 /** סקינים לכפתורים ולכרטיסים (להבות, גלים ועוד): תלויים באפקטים, ויש להם מתג משלהם */
 export const skinOn = () => wowOn() && store.get().settings.show.skin !== false;
+
+/** איכות אפקטים: auto בודק את קצב הפריימים וחוסך כשהמכשיר מתקשה (או במצב חיסכון בסוללה), full תמיד מלא, lite תמיד חסכוני */
+export type FxQ = 'auto' | 'full' | 'lite';
+const LITE_KEY = 'wo:lite';
+let autoLite = (() => { try { return localStorage.getItem(LITE_KEY) === '1'; } catch { return false; } })();
+export const fxq = (): FxQ => (store.get().settings.show.fxq as FxQ | undefined) ?? 'auto';
+export const liteOn = () => { const q = fxq(); return q === 'lite' || (q === 'auto' && autoLite); };
+/** המסך מכוסה בגיליון גדול, או שגוללים: אין טעם לצייר את הרקע */
+let covered = false, scrolling = false;
+const isCovered = () => { const u = ui.get(); return !!(u.addOpen || u.settingsOpen || u.summary || u.training || u.plan || u.copyDay); };
 
 interface P { x: number; y: number; vx: number; vy: number; r: number; ph: number; sp: number; a: number }
 
@@ -50,17 +61,17 @@ function spawn(initial: boolean): P {
 function resize() {
   if (!cv) return;
   W = innerWidth; H = innerHeight;
-  dpr = Math.min(devicePixelRatio || 1, 2);
+  dpr = 1; // נקודות אור רכות, אין צורך ברזולוציה גבוהה (חוסך 75% מהפיקסלים)
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  const n = Math.round(Math.min(46, Math.max(24, (W * H) / 16000)));
+  const n = Math.round(Math.min(liteOn() ? 12 : 26, Math.max(liteOn() ? 8 : 14, (W * H) / 26000)));
   while (parts.length < n) parts.push(spawn(true));
   parts.length = n;
 }
 
 function frame(t: number) {
   raf = requestAnimationFrame(frame);
-  if (t - lastT < 33) return; // ~30fps מספיק לרקע, וחוסך סוללה
+  if (t - lastT < (liteOn() ? 66 : 42)) return; // ~24fps (חסכוני: 15) מספיק לרקע, וחוסך סוללה
   const dt = Math.min(0.1, (t - lastT) / 1000);
   lastT = t;
   if (!ctx || !cv) return;
@@ -91,6 +102,7 @@ function frame(t: number) {
 }
 
 function loop(on: boolean) {
+  on = on && !covered && !scrolling;
   if (on && !running && document.visibilityState === 'visible') { running = true; lastT = 0; raf = requestAnimationFrame(frame); }
   else if (!on && running) { running = false; cancelAnimationFrame(raf); ctx?.clearRect(0, 0, W, H); }
 }
@@ -133,8 +145,10 @@ function ripple(e: PointerEvent) {
 }
 
 export function syncWow() {
+  if (fxq() !== 'auto') autoLite = false;
   const on = wowOn();
   document.body.classList.toggle('wow', on);
+  document.body.classList.toggle('lite', on && liteOn());
   document.body.classList.toggle('skin', skinOn());
   if (skinOn() && document.body.dataset.skin) void import('./realfx').then((m) => m.ensureReal(document.body.dataset.skin ?? ''));
   if (on) build();
@@ -144,7 +158,37 @@ export function syncWow() {
 export function initWow() {
   syncWow();
   document.addEventListener('pointerdown', ripple, { passive: true });
-  let prev = `${store.get().settings.show.wow}|${store.get().settings.show.skin}`;
-  store.subscribe(() => { const v = `${store.get().settings.show.wow}|${store.get().settings.show.skin}`; if (v !== prev) { prev = v; syncWow(); } });
+  let prev = `${store.get().settings.show.wow}|${store.get().settings.show.skin}|${store.get().settings.show.fxq}`;
+  store.subscribe(() => { const v = `${store.get().settings.show.wow}|${store.get().settings.show.skin}|${store.get().settings.show.fxq}`; if (v !== prev) { prev = v; syncWow(); resize(); } });
+  // כשגיליון גדול מכסה את המסך הרקע מפסיק לצייר, וחוזר כשנסגר
+  ui.subscribe(() => { const c = isCovered(); if (c !== covered) { covered = c; loop(document.body.classList.contains('wow')); } });
+  // בגלילה: מפסיקים לצייר ומשהים את כל אנימציות הסקין, וממשיכים 150ms אחרי שהגלילה נעצרה
+  let st = 0;
+  document.addEventListener('scroll', () => {
+    if (!scrolling) { scrolling = true; document.body.style.setProperty('--sk-ps', 'paused'); loop(false); }
+    clearTimeout(st);
+    st = window.setTimeout(() => { scrolling = false; document.body.style.removeProperty('--sk-ps'); loop(document.body.classList.contains('wow')); }, 150);
+  }, { capture: true, passive: true });
+  void import('./perf').then((m) => m.startPerf());
+  probe(0);
   try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncWow); } catch { /* ignore */ }
+}
+
+/** בדיקה אוטומטית: אם הפריימים איטיים (מכשיר ישן, חיסכון בסוללה, עומס) פעמיים ברצף, עוברים למצב חסכוני. נשמר במכשיר */
+function probe(round: number) {
+  if (fxq() !== 'auto' || autoLite || !wowOn()) return;
+  setTimeout(() => {
+    if (document.visibilityState !== 'visible' || covered) { probe(round); return; }
+    let n = 0, last = 0, sum = 0;
+    const step = (t: number) => {
+      if (last) { sum += t - last; n++; }
+      last = t;
+      if (n < 90 && document.visibilityState === 'visible') { requestAnimationFrame(step); return; }
+      if (n >= 60 && sum / n > 27) {
+        if (round >= 1) { autoLite = true; try { localStorage.setItem(LITE_KEY, '1'); } catch { /* ignore */ } syncWow(); resize(); }
+        else probe(1);
+      }
+    };
+    requestAnimationFrame(step);
+  }, round ? 4000 : 7000);
 }

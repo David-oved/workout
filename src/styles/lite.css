@@ -1,0 +1,14 @@
+/* ---------- חיסכון בסוללה ובעומס: משהים מה שלא נראה, ומקלים במצב חסכוני (body.lite) ---------- */
+/* אלמנט שיצא מהתצוגה: האנימציה שלו מושהית */
+body.skin [data-skp]::after{animation-play-state:paused!important}
+/* מסכים שמוסתרים (לא הלשונית הפעילה, מבט מהיר סגור): הכל מושהה */
+body.skin .screen:not(.on) *::after,body.skin .glance.off *::after,body.skin .glance.hid *::after,body.skin .screen.gon *::after{animation-play-state:paused!important}
+
+/* מצב חסכוני: הסקינים נשארים כתמונה סטטית, והרקע החי רץ בחצי קצב ובלי תנועות כבדות */
+body.lite{--sk-anim:none!important}
+body.lite #wow .wo{animation:none}
+body.lite.wow .hrw::before{animation:none;opacity:.6}
+body.lite.wow .hero::after,body.lite.wow .mc::after,body.lite.wow .gl-add::after,body.lite.wow .btn.primary.block::after{animation:none}
+body.lite.wow .t{animation:none;background:none;-webkit-text-fill-color:currentColor;color:var(--tx)}
+body.lite.wow .hero .rc .big{animation:none}
+body.lite .g{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}

@@ -463,6 +463,13 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
                 <span class={'tgl' + (set.show.water ? ' on' : '')} />
               </button>
             </div>
+            <div class="sec"><span>איכות אפקטים</span><span class="mu">{{ auto: 'אוטומטי', full: 'מלא', lite: 'חסכוני' }[set.show.fxq ?? 'auto']}</span></div>
+            <div class="chips" style={{ margin: 0 }}>
+              {(['auto', 'full', 'lite'] as const).map((q) => (
+                <button key={q} class={'chip' + ((set.show.fxq ?? 'auto') === q ? ' on' : '')} onClick={() => { if (q !== 'lite') { try { localStorage.removeItem('wo:lite'); } catch { /* ignore */ } } actions.saveSettings({ show: { ...set.show, fxq: q } }); }}>{{ auto: 'אוטומטי', full: 'מלא', lite: 'חסכוני' }[q]}</button>
+              ))}
+            </div>
+            <div class="note">אוטומטי בודק את קצב המסך, ועובר לחסכוני כשהמכשיר מתקשה או כשמצב חיסכון בסוללה דלוק. חסכוני משאיר את הסקינים כתמונה קבועה, מקטין את הרקע החי ומקל על הטשטוש, כדי להפחית מאמץ וחום. אפקטים נעצרים לבד כשגוללים, כשהמסך מכוסה וכשאלמנט מחוץ לתצוגה.</div>
             <div class="note">לחיצה ארוכה על הודעה בצ׳אט, על מדד, על מנה ביומן או על שיא בתרגיל פותחת תפריט פעולות קצר.</div>
           </>
         )}
