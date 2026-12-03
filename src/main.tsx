@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import './styles/global.css';
+import './styles/skins.css';
 import { loadState, store } from './core/state';
 import { setUi } from './ui/ui';
 import { todayKey } from './core/dates';

@@ -446,6 +446,10 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
                 <span>אפקטי רקע ו״וואו״<small>רקע חי עם זוהרות ואבק אור שמגיב לאצבע, הילה סביב הטבעת, ברק על הכרטיסים ומעגל מים בלחיצה. אפשר לכבות כדי לחסוך סוללה.</small></span>
                 <span class={'tgl' + (set.show.wow !== false ? ' on' : '')} />
               </button>
+              <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, skin: set.show.skin === false } })}>
+                <span>סקין לכל ערכה<small>על הכפתורים והכרטיסים: להבות בשקיעה, גלים באוקיינוס, בועות במנטה, כוכבים בסגול, עלי כותרת בורד, נצנצים בזהב ורשת טכנית בגרפיט. דורש שהאפקטים דלוקים.</small></span>
+                <span class={'tgl' + (set.show.skin !== false && set.show.wow !== false ? ' on' : '')} />
+              </button>
               <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, glance: set.show.glance === false } })}>
                 <span>מבט מהיר בכניסה<small>הפתיחה מציגה רק את מדדי האוכל וכפתור הוספה. מחליקים למעלה לכל היום. כשכבוי, האפליקציה נפתחת ישר לכל היום.</small></span>
                 <span class={'tgl' + (set.show.glance !== false ? ' on' : '')} />

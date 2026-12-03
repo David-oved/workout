@@ -7,6 +7,8 @@ import { store } from '../core/state';
  */
 const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 export const wowOn = () => store.get().settings.show.wow !== false && !reduced();
+/** סקינים לכפתורים ולכרטיסים (להבות, גלים ועוד): תלויים באפקטים, ויש להם מתג משלהם */
+export const skinOn = () => wowOn() && store.get().settings.show.skin !== false;
 
 interface P { x: number; y: number; vx: number; vy: number; r: number; ph: number; sp: number; a: number }
 
@@ -133,6 +135,7 @@ function ripple(e: PointerEvent) {
 export function syncWow() {
   const on = wowOn();
   document.body.classList.toggle('wow', on);
+  document.body.classList.toggle('skin', skinOn());
   if (on) build();
   loop(on);
 }
@@ -140,7 +143,7 @@ export function syncWow() {
 export function initWow() {
   syncWow();
   document.addEventListener('pointerdown', ripple, { passive: true });
-  let prev = store.get().settings.show.wow;
-  store.subscribe(() => { const v = store.get().settings.show.wow; if (v !== prev) { prev = v; syncWow(); } });
+  let prev = `${store.get().settings.show.wow}|${store.get().settings.show.skin}`;
+  store.subscribe(() => { const v = `${store.get().settings.show.wow}|${store.get().settings.show.skin}`; if (v !== prev) { prev = v; syncWow(); } });
   try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncWow); } catch { /* ignore */ }
 }
