@@ -1438,3 +1438,44 @@ body.fx .pgc-bars .pgb-f{transform-origin:bottom;animation:pgGrow .55s var(--spr
 .cpd-s small{font-size:12px;font-weight:400}
 .cpd .btn.block{display:flex;align-items:center;justify-content:center;gap:8px}
 .cpd .btn:disabled{opacity:.4}
+
+/* ---------- אפקטי וואו (body.wow, כבוי בהגדרות) ---------- */
+#wow{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+body.wow #wow{display:block}
+#wow .wo{position:absolute;display:block;border-radius:50%;will-change:transform;opacity:.9}
+#wow .o1{width:92vmax;height:92vmax;right:-38vmax;top:-44vmax;background:radial-gradient(closest-side,rgb(var(--gl1) / .34),transparent 70%);animation:orb1 26s ease-in-out infinite alternate}
+#wow .o2{width:84vmax;height:84vmax;left:-44vmax;bottom:-40vmax;background:radial-gradient(closest-side,rgb(var(--ar2) / .3),transparent 70%);animation:orb2 31s ease-in-out infinite alternate}
+#wow .o3{width:60vmax;height:60vmax;left:8vmax;top:34vh;background:radial-gradient(closest-side,rgb(var(--ar) / .16),transparent 70%);animation:orb3 37s ease-in-out infinite alternate}
+#wow .wcv{position:absolute;inset:0}
+@keyframes orb1{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-14vmax,16vmax) scale(1.12)}100%{transform:translate(6vmax,30vmax) scale(.94)}}
+@keyframes orb2{0%{transform:translate(0,0) scale(1)}50%{transform:translate(18vmax,-12vmax) scale(1.1)}100%{transform:translate(8vmax,-26vmax) scale(.92)}}
+@keyframes orb3{0%{transform:translate(0,0) scale(.9)}100%{transform:translate(22vmax,-18vmax) scale(1.2)}}
+/* מעגל מים בלחיצה */
+.wrp{position:absolute;z-index:9000;width:170px;height:170px;border-radius:50%;pointer-events:none;border:1.5px solid rgb(var(--ar) / .75);background:radial-gradient(closest-side,rgb(var(--ar) / .22),transparent 72%)}
+/* הילה מסתובבת וזוהרת סביב הטבעת הראשית */
+body.wow .hrw{position:relative}
+body.wow .hrw::before{content:"";position:absolute;inset:-26px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0deg,rgb(var(--ar) / .8) 70deg,rgb(var(--ar2) / .6) 150deg,transparent 230deg,transparent 360deg);-webkit-mask:radial-gradient(closest-side,transparent 60%,#000 76%,transparent 100%);mask:radial-gradient(closest-side,transparent 60%,#000 76%,transparent 100%);opacity:.8;animation:halo 9s linear infinite}
+body.wow .hero.over .hrw::before{background:conic-gradient(from 0deg,transparent 0deg,rgb(245 201 122 / .7) 90deg,transparent 220deg,transparent 360deg)}
+body.wow .hrw .fg{filter:drop-shadow(0 0 7px rgb(var(--ar) / .85))}
+body.wow .mr .fg{filter:drop-shadow(0 0 4px rgba(255,255,255,.4))}
+body.wow .hero .rc .big{text-shadow:0 0 26px rgb(var(--ar) / .55),0 0 3px rgb(var(--ar) / .35);animation:numglow 4.5s ease-in-out infinite alternate}
+@keyframes halo{to{transform:rotate(360deg)}}
+@keyframes numglow{from{text-shadow:0 0 14px rgb(var(--ar) / .3),0 0 2px rgb(var(--ar) / .2)}to{text-shadow:0 0 34px rgb(var(--ar) / .75),0 0 4px rgb(var(--ar) / .45)}}
+/* ברק שעובר על הכרטיסים המרכזיים וכפתורים ראשיים */
+body.wow .hero::after,body.wow .mc::after,body.wow .gl-add::after,body.wow .btn.primary.block::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.16) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:130% 0;animation:sheen 8s ease-in-out infinite}
+body.wow .mc:nth-child(2)::after{animation-delay:.5s}
+body.wow .mc:nth-child(3)::after{animation-delay:1s}
+body.wow .gl-add,body.wow .btn.primary.block{position:relative;overflow:hidden}
+body.wow .gl-add::after,body.wow .btn.primary.block::after{background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.4) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:130% 0;animation-duration:5.5s}
+@keyframes sheen{0%,55%{background-position:130% 0}100%{background-position:-40% 0}}
+/* כותרות עם ברק עדין */
+body.wow .t{background:linear-gradient(100deg,#fff 0%,#fff 38%,rgb(var(--ar) / 1) 50%,#fff 62%,#fff 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:tshine 9s ease-in-out infinite}
+@keyframes tshine{0%,60%{background-position:120% 0}100%{background-position:-20% 0}}
+body.wow .tab.on svg{filter:drop-shadow(0 0 7px rgb(var(--ar) / .8))}
+body.wow .streak .fl{filter:drop-shadow(0 0 6px rgba(255,150,60,.8))}
+/* זכוכית עמוקה יותר כשהרקע חי */
+body.wow .g{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.05),0 10px 34px rgba(0,0,0,.4),0 0 0 .5px rgb(var(--ar) / .06)}
+body.wow .hrw svg,body.wow .mr svg{overflow:visible}
+/* מבט מהיר: שקוף כדי שהרקע החי יראה דרכו (מסך היום מוסתר מאחוריו) */
+body.wow .glance{background:transparent;box-shadow:none}
+body.wow .screen.on.gon{opacity:0}

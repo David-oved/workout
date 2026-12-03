@@ -11,6 +11,7 @@ import { initFx } from './ui/fx';
 import { initViewportLog } from './viewportLog';
 import { startSiri } from './siri/siri';
 import { applyTheme } from './ui/themes';
+import { initWow } from './ui/wow';
 
 const started = performance.now();
 
@@ -27,6 +28,7 @@ async function boot() {
   // ה-import הדינמי מבטיח שהסטייט נטען לפני שה-UI נבנה
   const { App } = await import('./app');
   render(<App />, document.getElementById('app')!);
+  initWow();
   initUpdater();
   startFeedSync();
   startBridge();

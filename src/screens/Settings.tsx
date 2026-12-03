@@ -239,7 +239,7 @@ function SettingsBody() {
 
             <div class="sec"><span>האפליקציה</span></div>
             <div class="g rows">
-              <Row icon={<Sparkles />} title="מראה והתנהגות" value={`ערכה: ${themeOf(set.show.theme).name} · אנימציות ${set.show.fx ? 'פעילות' : 'כבויות'} · מבט מהיר ${set.show.glance === false ? 'כבוי' : 'פעיל'}`} onClick={() => setPage('look')} />
+              <Row icon={<Sparkles />} title="מראה והתנהגות" value={`ערכה: ${themeOf(set.show.theme).name} · אפקטים ${set.show.wow === false ? 'כבויים' : 'פעילים'} · אנימציות ${set.show.fx ? 'פעילות' : 'כבויות'} · מבט מהיר ${set.show.glance === false ? 'כבוי' : 'פעיל'}`} onClick={() => setPage('look')} />
               <Row icon={<Download />} title="גיבוי ושחזור" value={`גיבוי אחרון: ${lastTxt}`} onClick={() => setPage('backup')} />
               <Row icon={<RefreshCw />} title="עדכונים ואבחון" value={updAvail ? 'יש גרסה חדשה' : `גרסה ${APP_VERSION}`} badge={updAvail} onClick={() => setPage('updates')} />
             </div>
@@ -442,6 +442,10 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
               ))}
             </div>
             <div class="g rows" style={{ marginTop: 14 }}>
+              <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, wow: set.show.wow === false } })}>
+                <span>אפקטי רקע ו״וואו״<small>רקע חי עם זוהרות ואבק אור שמגיב לאצבע, הילה סביב הטבעת, ברק על הכרטיסים ומעגל מים בלחיצה. אפשר לכבות כדי לחסוך סוללה.</small></span>
+                <span class={'tgl' + (set.show.wow !== false ? ' on' : '')} />
+              </button>
               <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, glance: set.show.glance === false } })}>
                 <span>מבט מהיר בכניסה<small>הפתיחה מציגה רק את מדדי האוכל וכפתור הוספה. מחליקים למעלה לכל היום. כשכבוי, האפליקציה נפתחת ישר לכל היום.</small></span>
                 <span class={'tgl' + (set.show.glance !== false ? ' on' : '')} />
