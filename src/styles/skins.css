@@ -1,12 +1,20 @@
 /* נוצר אוטומטית (gen_skins.py). סקינים לכל ערכה: כפתורים וכרטיסים. פועל רק כש-body.skin */
 :where(body.skin) :where(.btn,.chip,.fin,.wb,.pl){position:relative}
 :where(body.skin) :where(.btn,.chip,.fin,.wb,.pl,.g){isolation:isolate}
-body.skin :is(.g:not(.sheet):not(.toast):not(.fs):not(.bsh):not(.bar),.btn,.chip,.fin,.addb,.pl,.wb)::after{content:"";position:absolute;top:auto;left:0;right:0;bottom:0;height:var(--sk-h);max-height:var(--sk-mh,100%);border-radius:inherit;pointer-events:none;z-index:-1;background-color:transparent;background-image:var(--sk-l1),var(--sk-l2),var(--sk-l3);background-size:var(--sk-s1),var(--sk-s2),var(--sk-s3);background-repeat:var(--sk-r);background-position:var(--sk-p);opacity:calc(var(--sk-o) * .5);-webkit-mask-image:var(--sk-mask,none);mask-image:var(--sk-mask,none);transform-origin:50% 100%;animation:none}
-body.skin :is(.btn.primary,.gl-add,.fin,.addb,.hero,.mc,.sumrow,.nudge,.streak,.pl.dn)::after{opacity:var(--sk-o);animation:var(--sk-anim)}
-body.skin :is(.btn.primary,.fin,.gl-add):active::after{filter:brightness(1.35) saturate(1.2)}
-body.skin :is(.btn.primary,.gl-add,.fin,.addb,.hero,.mc,.sumrow,.nudge,.streak,.pl.dn){box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.04),0 10px 34px rgba(0,0,0,.4),var(--sk-glow)}
-body.skin :is(.btn.primary,.fin,.gl-add,.addb)::after{opacity:calc(var(--sk-o) * .75)}
-body.skin :is(.btn.primary,.fin,.addb,.pl.dn){box-shadow:var(--sk-glow)}
+body.skin :is(.g:not(.sheet):not(.toast):not(.fs):not(.bsh),.btn,.chip,.fin,.addb,.pl,.wb,.ent,.row2,.lrow,.it,.ev,.stp,.slot-h)::after{content:"";position:absolute;top:auto;left:0;right:0;bottom:0;height:var(--sk-h);max-height:var(--sk-mh,100%);border-radius:inherit;pointer-events:none;z-index:-1;background-color:transparent;background-image:var(--sk-l1),var(--sk-l2),var(--sk-l3);background-size:var(--sk-s1),var(--sk-s2),var(--sk-s3);background-repeat:var(--sk-r);background-position:var(--sk-p);opacity:calc(var(--sk-o) * .62);-webkit-mask-image:var(--sk-mask,none);mask-image:var(--sk-mask,none);transform-origin:50% 100%;animation:var(--sk-anim);animation-delay:var(--dl,0s),calc(var(--dl,0s) * .63)}
+body.skin:not(#r) :is(.btn.primary,.gl-add,.fin,.addb,.hero,.mc,.sumrow,.nudge,.streak,.pl.dn)::after{opacity:var(--sk-o)}
+body.skin :is(.g:not(.sheet):not(.toast):not(.fs):not(.bsh),.btn,.chip,.fin,.addb,.pl,.wb,.ent,.row2,.lrow,.it,.ev,.stp,.slot-h):nth-child(2n)::after{--dl:-1.3s}
+body.skin :is(.g:not(.sheet):not(.toast):not(.fs):not(.bsh),.btn,.chip,.fin,.addb,.pl,.wb,.ent,.row2,.lrow,.it,.ev,.stp,.slot-h):nth-child(3n)::after{--dl:-2.9s}
+body.skin :is(.g:not(.sheet):not(.toast):not(.fs):not(.bsh),.btn,.chip,.fin,.addb,.pl,.wb,.ent,.row2,.lrow,.it,.ev,.stp,.slot-h):nth-child(5n)::after{--dl:-4.1s}
+body.skin :is(.g:not(.sheet):not(.toast):not(.fs):not(.bsh),.btn,.chip,.fin,.addb,.pl,.wb,.ent,.row2,.lrow,.it,.ev,.stp,.slot-h):nth-child(7n)::after{--dl:-0.7s}
+body.skin:not(#r) :is(.ent,.row2,.lrow,.it,.ev,.stp,.slot-h)::after{height:var(--sk-rh,var(--sk-h));opacity:calc(var(--sk-o) * .4)}
+:where(body.skin) :where(.ent,.row2,.lrow,.it,.ev,.stp,.slot-h){position:relative;isolation:isolate}
+body.skin:not(#r) :is(.chip,.wb,.pl,.g.ib,.btn.sm)::after{max-height:42%}
+body.skin .tab{text-shadow:0 0 5px rgba(0,0,0,.7)}
+body.skin:not(#r) :is(.btn.primary,.fin,.gl-add):active::after{filter:brightness(1.35) saturate(1.2)}
+body.skin:not(#r) :is(.btn.primary,.gl-add,.fin,.addb,.hero,.mc,.sumrow,.nudge,.streak,.pl.dn){box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.04),0 10px 34px rgba(0,0,0,.4),var(--sk-glow)}
+body.skin:not(#r) :is(.btn.primary,.fin,.gl-add,.addb)::after{opacity:calc(var(--sk-o) * .75)}
+body.skin:not(#r) :is(.btn.primary,.fin,.addb,.pl.dn){box-shadow:var(--sk-glow)}
 body.skin :is(.mc,.chip,.btn:not(.primary),.sumrow,.nudge){text-shadow:0 0 5px rgba(0,0,0,.65)}
 @media (prefers-reduced-motion:reduce){body.skin ::after{animation:none!important}}
 
@@ -17,6 +25,7 @@ body.skin[data-skin="dusk"]{
   --sk-s1:64px 100px;--sk-s2:84px 54px;--sk-s3:132px 62px;
   --sk-r:repeat,repeat-x,repeat-x;--sk-p:0 0,0 100%,0 100%;--sk-h:46px;--sk-o:.85;
   --sk-anim:dk 5.5s linear infinite,dkf 1.9s ease-in-out infinite alternate;--sk-glow:0 0 24px rgba(255,110,30,.30),0 -2px 30px rgba(255,80,20,.16);
+  --sk-rh:30px;
   --sk-mh:58%;
 }
 @keyframes dk{
@@ -38,9 +47,11 @@ body.skin[data-skin="ocean"]{
   --sk-l3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='46' viewBox='0 0 200 46'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233fb6ff' stop-opacity='0.42'/%3E%3Cstop offset='1' stop-color='%230a5fb5' stop-opacity='0.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,22 C25,13 75,13 100,22 S175,31 200,22 L200,46 L0,46 Z' fill='url(%23w)'/%3E%3Cpath d='M0,22 C25,13 75,13 100,22 S175,31 200,22' fill='none' stroke='%23e6faff' stroke-opacity='0.55' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
   --sk-s1:96px 34px;--sk-s2:140px 40px;--sk-s3:200px 46px;
   --sk-r:repeat-x,repeat-x,repeat-x;--sk-p:0 100%,0 100%,0 100%;--sk-h:46px;--sk-o:.9;
-  --sk-anim:ow 7s ease-in-out infinite;--sk-glow:0 0 24px rgba(40,160,255,.26),0 -2px 28px rgba(80,220,255,.14);
+  --sk-anim:ow 4.8s ease-in-out infinite,owb 2.6s ease-in-out infinite alternate;--sk-glow:0 0 24px rgba(40,160,255,.26),0 -2px 28px rgba(80,220,255,.14);
+  --sk-rh:30px;
   --sk-mh:62%;
 }
+@keyframes owb{0%{transform:translateY(1px) scaleY(.96)}100%{transform:translateY(-2px) scaleY(1.07)}}
 @keyframes ow{
   0%{background-position:0 100%,0 100%,0 100%}
   25%{background-position:-24px 94%,35px 100%,-50px 95%}
@@ -54,7 +65,7 @@ body.skin[data-skin="mint"]{
   --sk-l3:linear-gradient(to top,rgb(var(--ar) / .30),transparent 62%);
   --sk-s1:110px 150px;--sk-s2:170px 230px;--sk-s3:100% 100%;
   --sk-r:repeat,repeat,no-repeat;--sk-p:0 0,0 0,0 0;--sk-h:100%;--sk-o:.62;
-  --sk-anim:mn 9s linear infinite;--sk-glow:0 0 22px rgb(var(--ar) / .20);
+  --sk-anim:mn 7s linear infinite;--sk-glow:0 0 22px rgb(var(--ar) / .20);
   --sk-mask:linear-gradient(to bottom,transparent 0,#000 24%,#000 100%);
 }
 @keyframes mn{
@@ -80,8 +91,9 @@ body.skin[data-skin="rose"]{
   --sk-l3:linear-gradient(to top,rgba(255,110,170,.30),transparent 64%);
   --sk-s1:150px 190px;--sk-s2:210px 260px;--sk-s3:100% 100%;
   --sk-r:repeat,repeat,no-repeat;--sk-p:0 0,0 0,0 0;--sk-h:100%;--sk-o:.75;
-  --sk-anim:rs 22s linear infinite;--sk-glow:0 0 22px rgba(255,110,170,.20);
+  --sk-anim:rs 15s linear infinite,rsf 4s ease-in-out infinite alternate;--sk-glow:0 0 22px rgba(255,110,170,.20);
 }
+@keyframes rsf{0%{transform:translateX(-2px)}100%{transform:translateX(3px)}}
 @keyframes rs{
   0%{background-position:0 0,0 0,0 0}
   50%{background-position:-34px -95px,26px -130px,0 0}
