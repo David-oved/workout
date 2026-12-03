@@ -10,6 +10,7 @@ import { startPush } from './push/push';
 import { initFx } from './ui/fx';
 import { initViewportLog } from './viewportLog';
 import { startSiri } from './siri/siri';
+import { applyTheme } from './ui/themes';
 
 const started = performance.now();
 
@@ -17,6 +18,10 @@ async function boot() {
   initViewportLog();
   await loadState();
   initFx();
+  // ערכת הצבעים: מיד בטעינה, ובכל שינוי בהגדרות
+  let theme = store.get().settings.show.theme;
+  applyTheme(theme);
+  store.subscribe(() => { const t = store.get().settings.show.theme; if (t !== theme) { theme = t; applyTheme(t); } });
   // מי שכיבה את ״מבט מהיר״ נכנס ישר לכל היום
   if (store.get().settings.show.glance === false) setUi({ glance: false });
   // ה-import הדינמי מבטיח שהסטייט נטען לפני שה-UI נבנה

@@ -25,6 +25,7 @@ export interface Ui {
   /** מבט מהיר: מסך היום נפתח רק עם המדדים וכפתור הוספה. מחליקים למעלה למצב רגיל */
   glance: boolean;
   stat: 'k' | 'p' | 'c' | 'f' | null; // פירוט מדד
+  copyDay: string | null; // תאריך היעד של ״העתק מיום קודם״ (המסך פתוח)
   addText: string | null; // טקסט שנשלח אוטומטית כשמסך ההוספה נפתח (למשל מ-Siri)
   inboxOpen: boolean; // רשימת הארוחות שמחכות לאישור
   addTray: TItem[] | null; // פריטים שנכנסים למגש כשמסך ההוספה נפתח (כרטיס מוכן שרוצים לערוך)
@@ -49,6 +50,7 @@ export const ui = createStore<Ui>({
   toast: null,
   glance: true,
   stat: null,
+  copyDay: null,
   addText: null,
   addTray: null,
   inboxOpen: false,

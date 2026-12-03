@@ -25,6 +25,7 @@ import { baselineOf } from '../core/health';
 import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
 import { APP_VERSION, BUILD_ID, updater, checkForUpdate, applyUpdate } from '../update/updater';
 import type { Macros, Profile, TargetKey } from '../core/types';
+import { THEMES, themeOf } from '../ui/themes';
 
 type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'updates' | 'calendar' | 'gcal' | 'cals' | 'ai' | 'aimodels' | 'aiknow' | 'remind' | 'look' | 'siri' | 'ailog' | 'health';
 /** לאן חוזרים מכל מסך (ברירת מחדל: הגדרות) */
@@ -238,7 +239,7 @@ function SettingsBody() {
 
             <div class="sec"><span>האפליקציה</span></div>
             <div class="g rows">
-              <Row icon={<Sparkles />} title="מראה והתנהגות" value={`אנימציות ${set.show.fx ? 'פעילות' : 'כבויות'} · מבט מהיר ${set.show.glance === false ? 'כבוי' : 'פעיל'}`} onClick={() => setPage('look')} />
+              <Row icon={<Sparkles />} title="מראה והתנהגות" value={`ערכה: ${themeOf(set.show.theme).name} · אנימציות ${set.show.fx ? 'פעילות' : 'כבויות'} · מבט מהיר ${set.show.glance === false ? 'כבוי' : 'פעיל'}`} onClick={() => setPage('look')} />
               <Row icon={<Download />} title="גיבוי ושחזור" value={`גיבוי אחרון: ${lastTxt}`} onClick={() => setPage('backup')} />
               <Row icon={<RefreshCw />} title="עדכונים ואבחון" value={updAvail ? 'יש גרסה חדשה' : `גרסה ${APP_VERSION}`} badge={updAvail} onClick={() => setPage('updates')} />
             </div>
@@ -428,7 +429,19 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
 
         {page === 'look' && (
           <>
-            <div class="g rows">
+            <div class="sec"><span>ערכת צבעים</span><span class="mu">{themeOf(set.show.theme).name}</span></div>
+            <div class="thm">
+              {THEMES.map((t) => (
+                <button key={t.id} class={'thm-b' + (themeOf(set.show.theme).id === t.id ? ' on' : '')} aria-label={t.name} aria-pressed={themeOf(set.show.theme).id === t.id}
+                  onClick={() => actions.saveSettings({ show: { ...set.show, theme: t.id } })}>
+                  <span class="thm-s" style={{ background: `radial-gradient(circle at 80% 15%, rgb(${t.glow1} / .55), transparent 55%), radial-gradient(circle at 10% 95%, rgb(${t.glow2} / .5), transparent 55%), #000` }}>
+                    <i style={{ background: t.accent }} /><i style={{ background: t.cc }} /><i style={{ background: t.cf }} />
+                  </span>
+                  <small>{t.name}</small>
+                </button>
+              ))}
+            </div>
+            <div class="g rows" style={{ marginTop: 14 }}>
               <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, glance: set.show.glance === false } })}>
                 <span>מבט מהיר בכניסה<small>הפתיחה מציגה רק את מדדי האוכל וכפתור הוספה. מחליקים למעלה לכל היום. כשכבוי, האפליקציה נפתחת ישר לכל היום.</small></span>
                 <span class={'tgl' + (set.show.glance !== false ? ' on' : '')} />

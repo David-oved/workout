@@ -636,7 +636,7 @@ export function AddScreen() {
                               {it.portions!.map((pt) => <button class="chip" onClick={() => setAmt(it, it.amount + pt.g)}>+ {pt.l} · {pt.g} ג׳</button>)}
                             </div>
                           )}
-                          <input type="range" style={{ accentColor: '#5CE1A8', width: '100%' }} min={isG ? 5 : 0.5} max={isG ? Math.max(600, Math.round(it.amount * 1.5)) : Math.max(6, it.amount * 2)} step={isG ? 5 : 0.5} value={it.amount}
+                          <input type="range" style={{ accentColor: 'var(--accent)', width: '100%' }} min={isG ? 5 : 0.5} max={isG ? Math.max(600, Math.round(it.amount * 1.5)) : Math.max(6, it.amount * 2)} step={isG ? 5 : 0.5} value={it.amount}
                             onInput={(e) => setAmt(it, Number((e.target as HTMLInputElement).value))} />
                           <div class="as-acts">
                             {!isDish && <button onClick={() => openFood(it)}><Pencil />ערוך ערכים</button>}

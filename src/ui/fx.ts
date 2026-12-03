@@ -45,7 +45,7 @@ export function burst(glyphs: string[], x = last.x, y = last.y, n = 10) {
   }
 }
 
-const COLORS = ['#5CE1A8', '#8AB4FF', '#F5C97A', '#FF8FA3', '#C79BFF', '#FFFFFF'];
+const COLORS = ['var(--accent)', 'var(--cc)', 'var(--cf)', '#FF8FA3', '#C79BFF', '#FFFFFF'];
 export function confetti(n = 56, x = last.x, y = last.y) {
   if (!fxOn()) return;
   for (let i = 0; i < n; i++) {

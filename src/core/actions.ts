@@ -39,6 +39,17 @@ export const actions = {
     });
     return n;
   },
+  /** מעתיק מנות נבחרות ליום אחר (באותה ארוחה). מחזיר את המזהים החדשים, לביטול */
+  copyEntries(ids: string[], to: string): string[] {
+    const out: string[] = [];
+    update((s) => {
+      const pick = new Set(ids);
+      const now = Date.now();
+      const copies = s.entries.filter((e) => pick.has(e.id)).sort((a, b) => a.ts - b.ts).map((e, i) => { const id = uid(); out.push(id); return { ...e, id, date: to, ts: now + i }; });
+      return { ...s, entries: [...s.entries, ...copies] };
+    });
+    return out;
+  },
   removeEntries(ids: string[]) {
     update((s) => ({ ...s, entries: s.entries.filter((e) => !ids.includes(e.id)) }));
   },

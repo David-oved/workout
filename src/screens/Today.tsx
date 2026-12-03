@@ -195,8 +195,7 @@ export function TodayScreen() {
   const slots = s.settings.slots;
   const known = new Set(slots.map((x) => x.id));
   const orphan = info.entries.filter((e) => !known.has(e.slot));
-  const yesterday = addDays(date, -1);
-  const canCopy = info.entries.length === 0 && s.entries.some((e) => e.date === yesterday);
+  const canCopy = info.entries.length === 0 && s.entries.some((e) => e.date < date && e.date >= addDays(date, -7));
   const weekAgo = Date.now() - 7 * 86400_000;
   const needBackup = s.entries.length > 6 && (s.meta.lastBackup ?? 0) < weekAgo;
   const streak = streakOf(s, today);
@@ -431,10 +430,7 @@ export function TodayScreen() {
         {orphan.length > 0 && group('__other', 'אחר')}
       </div>
       {canCopy && (
-        <button class="qa" onClick={() => {
-          const n = actions.duplicateDay(yesterday, date);
-          toast(`הועתקו ${n} מנות מאתמול`);
-        }}><Copy /> העתק את אתמול</button>
+        <button class="qa" onClick={() => setUi({ copyDay: date })}><Copy /> העתק מיום קודם</button>
       )}
 
       {info.workouts.length > 0 && <div class="sec"><span>אימון</span></div>}
