@@ -136,6 +136,7 @@ export function syncWow() {
   const on = wowOn();
   document.body.classList.toggle('wow', on);
   document.body.classList.toggle('skin', skinOn());
+  if (skinOn() && document.body.dataset.skin) void import('./realfx').then((m) => m.ensureReal(document.body.dataset.skin ?? ''));
   if (on) build();
   loop(on);
 }
