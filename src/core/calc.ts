@@ -1,4 +1,5 @@
 import type { Entry, Macros, Profile, State, TargetKey } from './types';
+import { targetsOf } from './goal';
 import { dow } from './dates';
 import { isTracked } from './tracking';
 import { adjustOf } from './health';
@@ -29,21 +30,9 @@ export function dayInfo(s: State, date: string) {
   return { place, training, key, target, baseTarget, bonus, entries, eaten, workouts, tracked: isTracked(s, date) };
 }
 
-/** חישוב יעדים מוצע: Mifflin-St Jeor ×1.6 + עודף לפי הקצב. התוצאה הערכה, לא תחליף לתזונאי. */
+/** חישוב יעדים מוצע לפי המטרה (עלייה, חיטוב, שמירה): המנוע ב-goal.ts. התוצאה הערכה, לא תחליף לתזונאי. */
 export function suggestTargets(p: Profile): Record<TargetKey, Macros> {
-  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'f' ? -161 : 5);
-  const surplus = { slow: 300, mid: 500, fast: 750 }[p.pace];
-  const base = bmr * 1.6 + surplus;
-  const round50 = (n: number) => Math.round(n / 50) * 50;
-  const mk = (k: number): Macros => {
-    const pr = Math.round(p.weightKg * 2);
-    const f = Math.round(p.weightKg * 1.1);
-    const c = Math.max(0, Math.round((k - pr * 4 - f * 9) / 4));
-    return { k, p: pr, c, f };
-  };
-  const rest = mk(round50(base - 100));
-  const train = mk(round50(base + 100));
-  return { 'dorm-rest': rest, 'dorm-train': train, 'home-rest': { ...rest }, 'home-train': { ...train } };
+  return targetsOf(p);
 }
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');

@@ -7,6 +7,7 @@ import { DAY_NAMES } from '../core/dates';
 import { setUi } from '../ui/ui';
 import { BigSheet } from '../ui/components';
 import { AmtInput } from './FoodPicker';
+import { GoalFields } from './GoalFields';
 import type { Profile } from '../core/types';
 
 /** היכרות ראשונה: פרופיל ויעד, כדי שהיעדים והמלצות ה-AI יתאימו לך. הכל נשמר רק במכשיר */
@@ -43,10 +44,9 @@ export function Onboarding() {
           <div class="ob-row"><span>גובה</span><AmtInput value={p.heightCm} onChange={(n) => set({ heightCm: Math.round(n) })} suffix="ס״מ" /></div>
           <div class="ob-row"><span>משקל עכשיו</span><AmtInput value={p.weightKg} onChange={(n) => set({ weightKg: n })} suffix="ק״ג" /></div>
           <div class="ob-row"><span>משקל יעד</span><AmtInput value={p.goalKg} onChange={(n) => set({ goalKg: n })} suffix="ק״ג" /></div>
-          <label class="lbl" style={{ marginTop: 12 }}>קצב רצוי</label>
-          <div class="chips" style={{ margin: '4px 0 0' }}>
-            {([['slow', 'איטי'], ['mid', 'בינוני'], ['fast', 'מהיר']] as const).map(([k, n]) => <button class={'chip' + (p.pace === k ? ' on' : '')} onClick={() => set({ pace: k })}>{n}</button>)}
-          </div>
+        </div>
+        <div class="g ob-card" style={{ marginTop: 12 }}>
+          <GoalFields p={p} set={set} />
         </div>
         <div class="g ob-card" style={{ marginTop: 12 }}>
           <label class="lbl">באילו ימים סופרים אוכל?</label>
@@ -55,7 +55,7 @@ export function Onboarding() {
           </div>
           <div class="mu" style={{ fontSize: 12.5, lineHeight: 1.6, marginTop: 10 }}>ימים שלא מסומנים הם ימי חופש: בלי יעדים, בלי תזכורות, ובלי כניסה לסטטיסטיקה. למשל שישי ושבת. אפשר לשנות בהגדרות, ויום בודד אפשר להחליף בכל זמן.</div>
         </div>
-        <div class="mu" style={{ fontSize: 12.5, lineHeight: 1.6, margin: '12px 6px' }}>היעדים הם הערכה בלבד ואינם תחליף לתזונאי או לרופא. כל הנתונים שלך נשמרים רק במכשיר הזה.</div>
+        <div class="mu" style={{ fontSize: 12.5, lineHeight: 1.6, margin: '12px 6px' }}>מידע כללי ולא ייעוץ רפואי. לפני דיאטה כדאי להתייעץ עם רופא, במיוחד מתחת לגיל 18, בהריון או בהנקה, ובמחלה או היסטוריה של הפרעת אכילה. כל הנתונים שלך נשמרים רק במכשיר הזה.</div>
         <button class="as-cta" style={{ position: 'static' }} onClick={() => finish(false)}>התחל</button>
         <button class="btn block" style={{ marginTop: 10 }} onClick={() => finish(true)}>יש לי תוכנית אימונים: ייבא</button>
       </div>

@@ -7,6 +7,7 @@ import { ActMenu } from './ui/actmenu';
 import { Onboarding } from './screens/Onboarding';
 import { StatSheet } from './screens/StatSheet';
 import { CopyDaySheet } from './screens/CopyDay';
+import { Tour } from './screens/Tour';
 import { InboxSheet } from './screens/InboxCard';
 import { TodayScreen } from './screens/Today';
 import { AddScreen } from './screens/Add';
@@ -96,6 +97,7 @@ export function App() {
       <CopyDaySheet />
       <Later need={needPlan}><PlanSheet /></Later>
       <Onboarding />
+      <Tour />
       <BarcodeScanner />
       <CameraView />
       <ActMenu />

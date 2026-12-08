@@ -80,7 +80,14 @@ export interface Plan { id: string; name: string; days: PlanDay[]; ts: number }
 export interface Session { id: string; date: string; title: string; workoutId?: string; exercises: ExLog[]; ts: number }
 export interface Weigh { date: string; kg: number }
 
-export interface Profile { sex?: 'm' | 'f'; age: number; heightCm: number; weightKg: number; goalKg: number; pace: 'slow' | 'mid' | 'fast' }
+export type Goal = 'gain' | 'cut' | 'maintain';
+export interface Profile { sex?: 'm' | 'f'; age: number; heightCm: number; weightKg: number; goalKg: number; pace: 'slow' | 'mid' | 'fast'; goal?: Goal;
+  /** אחוז שומן אם ידוע (אופציונלי): מדייק חלבון וקצב בחיטוב */
+  bodyFat?: number;
+  /** מכפיל פעילות (1.4 קל, 1.55 בינוני, 1.7 גבוה); ריק = ברירת מחדל לפי מטרה */
+  act?: number;
+  /** יש מצב שמחייב ליווי רפואי (הריון, הנקה, הפרעת אכילה, מחלה): אין גירעון קלורי */
+  care?: boolean }
 
 /** תזכורות: ארוחות לפי שעות הארוחות, שקילה שבועית, סגירת יום, ו"דחיפות" בתוך האפליקציה */
 export interface Remind {
@@ -158,5 +165,5 @@ export interface State {
   health: Record<string, HealthDay>;
   inbox: InboxItem[]; // הודעות שהגיעו מ-Siri
   hiddenTiles: string[]; // אריחים שהסתרת ממסך ההוספה
-  meta: { createdAt: number; lastBackup?: number; onboarded?: boolean };
+  meta: { createdAt: number; lastBackup?: number; onboarded?: boolean; toured?: boolean };
 }

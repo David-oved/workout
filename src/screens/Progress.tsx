@@ -11,6 +11,7 @@ import { CountNum } from '../ui/anim';
 import { aiState } from '../ai/gemini';
 import { sendMessage } from '../ai/chat';
 import { shiftTargets, weeklyReview } from '../core/review';
+import { GOAL_LABEL, K, planOf } from '../core/goal';
 import { streakOf } from '../core/streak';
 import { e1rm } from '../data/exercises';
 import { hold, openMenu } from '../ui/actmenu';
@@ -127,12 +128,15 @@ export function ProgressScreen() {
   const review = weeklyReview(s, today);
   const applyShift = (d: number) => {
     const before = s.settings.targets;
-    actions.saveSettings({ targets: shiftTargets(before, d) });
+    const prof = s.settings.profile;
+    const pl = planOf(prof);
+    const floor = pl.applied === 'cut' ? Math.max(K.floor[prof.sex ?? 'm'], K.eaPerFfm * pl.ffm) : 1500;
+    actions.saveSettings({ targets: shiftTargets(before, d, floor) });
     toast(`יעד הקלוריות ${d > 0 ? 'עלה' : 'ירד'} ב-${Math.abs(d)}`, () => actions.saveSettings({ targets: before }));
   };
   const askAi = () => {
     openAdd(undefined, undefined, 'chat');
-    if (aiOn) void sendMessage('תן לי סקירה שבועית: האם אני בקצב הנכון לעלייה במשקל, מה לשפר באכילה ובאימונים, ומה הצעד הכי חשוב לשבוע הקרוב?', []);
+    if (aiOn) void sendMessage(`תן לי סקירה שבועית: האם אני בקצב הנכון לפי המטרה שלי (${GOAL_LABEL[planOf(s.settings.profile).applied]}), מה לשפר באכילה ובאימונים, ומה הצעד הכי חשוב לשבוע הקרוב?`, []);
   };
 
   const [wvIn, setWvIn] = useState('');

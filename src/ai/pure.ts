@@ -94,12 +94,21 @@ Rules for "suggestions": up to 3 very short Hebrew follow-ups he might want next
 Numeric fields hold numbers only (no units). All text fields are Hebrew.`;
 
 /** בונה את ההנחיה הראשית לפי הפרופיל של המשתמש (גיל, מין ויעד), כדי שהאפליקציה תתאים לכל אחד */
-export function buildSystemPrompt(p: { age: number; heightCm: number; weightKg: number; goalKg: number; sex?: string }): string {
+export function buildSystemPrompt(p: { age: number; heightCm: number; weightKg: number; goalKg: number; sex?: string; goal?: 'gain' | 'cut' | 'maintain'; care?: boolean }): string {
   const female = p.sex === 'f';
-  const goal = p.goalKg > p.weightKg + 1 ? 'who is building muscle and gaining weight on purpose' : p.goalKg < p.weightKg - 1 ? 'who wants to lose fat while keeping muscle' : 'who wants to maintain weight and build fitness';
+  const cutting = (p.goal ?? (p.goalKg < p.weightKg - 0.4 ? 'cut' : 'gain')) === 'cut';
+  const goal = p.goal === 'cut' ? 'who wants to lose fat while keeping muscle' : p.goal === 'maintain' ? 'who wants to maintain weight and build fitness' : p.goal === 'gain' ? 'who is building muscle and gaining weight on purpose' : p.goalKg > p.weightKg + 1 ? 'who is building muscle and gaining weight on purpose' : p.goalKg < p.weightKg - 1 ? 'who wants to lose fat while keeping muscle' : 'who wants to maintain weight and build fitness';
   let s = SYSTEM_PROMPT.replace('a 17-year-old Israeli guy who is building muscle (gaining weight on purpose) and trains about 3 times a week', `a ${p.age}-year-old ${female ? 'woman' : 'guy'} in Israel (${p.heightCm} cm, ${p.weightKg} kg, goal ${p.goalKg} kg) ${goal}`);
   s = s.replace('SAFETY (he is a minor)', p.age < 18 ? 'SAFETY (the user is a minor)' : 'SAFETY');
   s = s.replace('For teenagers keep the calorie surplus modest and food-first.', p.age < 18 ? 'For teenagers keep the calorie surplus modest and food-first.' : 'Keep any calorie surplus or deficit modest and food-first.');
+  if (cutting) {
+    s = s.replace('is he gaining about 0.25 to 0.5 kg per week', 'is the weight trend close to the planned loss (usually 0.5 to 1 percent of body weight per week, slower when lean)').replace('bulking and training coach', 'nutrition and training coach');
+    s += `
+CUTTING CONTEXT (the user is dieting for fat loss${p.age < 18 || p.care ? ', but a deficit is NOT appropriate for this user: see below' : ''}):
+- Evidence-based defaults: loss of about 0.5 to 1 percent of body weight per week (slower when already lean), daily deficit rarely above 500 to 750 kcal, protein about 1.6 to 2.7 g per kg (higher when lean or in a bigger deficit), fat not below about 0.6 g per kg or 20 percent of calories, keep lifting heavy to preserve muscle, a diet break at maintenance for 1 to 2 weeks every 8 to 12 weeks, and a calorie floor (about 1500 kcal men, 1200 kcal women, or 30 kcal per kg of lean mass).
+- Weight fluctuates daily: judge by the weekly average over 2 to 3 weeks, and suggest adjusting targets only by small steps (about 100 to 200 kcal).
+- Warn about red flags (very low intake, rapid loss, missed periods, hair loss, binge episodes, obsessive tracking) and send him to a doctor or dietitian. Never suggest very low calorie diets, fasting, dehydration or diuretics.${p.age < 18 ? '\n- The user is under 18: do not coach a calorie deficit. Talk about maintenance, building muscle, food quality and talking to a doctor or dietitian.' : ''}${p.care ? '\n- The user marked a medical or care condition (pregnancy, breastfeeding, eating disorder history or illness): do not coach a calorie deficit, and refer to a doctor.' : ''}`;
+  }
   s += `\nAddress the user in ${female ? 'feminine' : 'masculine'} Hebrew. Everything above that says "he" or "his" refers to the user.`;
   return s;
 }

@@ -1502,3 +1502,52 @@ body.wow .screen.on.gon{opacity:0}
 .ah-live span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* מסך ההוספה רגוע וקל: בלי סקינים מונפשים בתוכו */
 .bsh{--sk-l1:none;--sk-l2:none;--sk-l3:none;--sk-anim:none;--sk-glow:0 0 0 transparent}
+
+/* ---------- סיור היכרות ---------- */
+.tr{display:flex;flex-direction:column;min-height:100%;padding:6px 4px 20px}
+.tr-dots{display:flex;gap:6px;justify-content:center;padding:6px 0 18px}
+.tr-dots i{height:6px;width:22px;border-radius:3px;background:rgba(255,255,255,.14);transition:background .3s,width .3s var(--spring)}
+.tr-dots i.dn{background:rgb(var(--ar) / .5)}
+.tr-dots i.on{background:var(--accent);width:40px}
+.tr-card{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;animation:rise .55s var(--ios) both}
+.tr-card h2{margin:6px 6px 0;font-size:27px;line-height:1.2;font-weight:700}
+.tr-card p{margin:0 10px;font-size:16.5px;line-height:1.65;color:var(--mu);max-width:340px}
+.tr-art{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+.tr-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:100%;max-width:300px}
+.tr-tiles .g,.tr-pair .g,.tr-goal .g{border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 10px;font-size:15px}
+.tr-tiles i{width:52px;height:52px;border-radius:50%;background:rgb(var(--ar) / .16);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.tr-tiles i svg{width:26px;height:26px}
+.tr-tiles b,.tr-pair b{font-weight:600}
+.tr-rings{flex-direction:column;gap:16px}
+.tr-mini{display:flex;gap:16px}
+.tr-pair .g{min-width:112px;min-height:112px}
+.tr-pair svg,.tr-goal svg{width:32px;height:32px;color:var(--accent)}
+.tr-goal{flex-direction:column;width:100%;max-width:260px;gap:10px}
+.tr-goal .g{flex-direction:row;gap:10px;padding:14px 16px;position:relative;opacity:.55}
+.tr-goal .g svg{width:22px;height:22px}
+.tr-goal .g.on{opacity:1;border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+.tr-goal .ck{margin-inline-start:auto;color:var(--accent)}
+.tr-acts{display:flex;gap:10px;margin-top:18px}
+.tr-acts .btn{height:54px;border-radius:27px;font-size:17px}
+.tr-next{flex:1;position:relative;overflow:hidden}
+.tr-next:disabled{opacity:1;background:rgba(255,255,255,.1);color:var(--mu)}
+.tr-next:disabled::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.35;transform-origin:100% 50%;animation:trfill 1.3s linear forwards}
+.tr-next>span{position:relative}
+.tr-step{text-align:center;color:var(--mu2);font-size:12.5px;margin-top:12px}
+@keyframes trfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tr-goal .g{width:100%}
+
+/* ---------- מטרה, קצב ותוכנית ---------- */
+.gf-pace{display:flex;flex-direction:column;gap:2px;margin-top:4px;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.04)}
+.gf-pace .opt{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;min-height:54px;text-align:right;width:100%}
+.gf-care{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:13.5px;line-height:1.45;text-align:right;margin-top:12px;width:100%}
+.gf-plan{border-radius:22px;padding:14px 16px;margin-top:16px}
+.gf-h{font-size:13.5px;color:var(--mu);margin-bottom:4px}
+.gf-k{display:flex;align-items:baseline;gap:8px}
+.gf-k b{font-size:36px;font-weight:700;line-height:1.1}
+.gf-k small{font-size:14px;color:var(--mu)}
+.gf-m{display:flex;gap:16px;margin-top:6px;font-size:14px;color:var(--mu)}
+.gf-m i{font-style:normal;font-weight:700;font-size:17px;margin-inline-end:4px}
+.gf-note{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:13px;line-height:1.55;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);color:var(--mu)}
+.gf-note svg{width:18px;height:18px;flex:none;margin-top:2px}
+.gf-note.warn{background:rgba(245,194,107,.12);color:#F5C97A}

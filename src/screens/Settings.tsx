@@ -26,6 +26,8 @@ import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl
 import { APP_VERSION, BUILD_ID, updater, checkForUpdate, applyUpdate } from '../update/updater';
 import type { Macros, Profile, TargetKey } from '../core/types';
 import { THEMES, themeOf } from '../ui/themes';
+import { startTour } from './Tour';
+import { GoalFields } from './GoalFields';
 
 type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'updates' | 'calendar' | 'gcal' | 'cals' | 'ai' | 'aimodels' | 'aiknow' | 'remind' | 'look' | 'siri' | 'ailog' | 'health';
 /** לאן חוזרים מכל מסך (ברירת מחדל: הגדרות) */
@@ -241,6 +243,7 @@ function SettingsBody() {
             <div class="g rows">
               <Row icon={<Sparkles />} title="מראה והתנהגות" value={`ערכה: ${themeOf(set.show.theme).name} · אפקטים ${set.show.wow === false ? 'כבויים' : 'פעילים'} · אנימציות ${set.show.fx ? 'פעילות' : 'כבויות'} · מבט מהיר ${set.show.glance === false ? 'כבוי' : 'פעיל'}`} onClick={() => setPage('look')} />
               <Row icon={<Download />} title="גיבוי ושחזור" value={`גיבוי אחרון: ${lastTxt}`} onClick={() => setPage('backup')} />
+              <Row icon={<Sparkles />} title="הדרכה קצרה" value="איך משתמשים באפליקציה, בחמישה כרטיסים" onClick={startTour} />
               <Row icon={<RefreshCw />} title="עדכונים ואבחון" value={updAvail ? 'יש גרסה חדשה' : `גרסה ${APP_VERSION}`} badge={updAvail} onClick={() => setPage('updates')} />
             </div>
 
@@ -488,14 +491,7 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
                 <div><label class="lbl">יעד משקל (ק״ג)</label><input class="inp num" inputMode="decimal" value={p.goalKg} onChange={(e) => setProfile({ goalKg: Number(nv(e).replace(',', '.')) || p.goalKg })} /></div>
               </div>
             </div>
-            <div class="sec"><span>קצב שינוי המשקל</span></div>
-            <div class="g rows">
-              {([['slow', 'איטי ונקי', 'כ-0.25 ק״ג בשבוע'], ['mid', 'בינוני', 'כ-0.5 ק״ג בשבוע'], ['fast', 'אגרסיבי', 'כ-0.75 ק״ג ומעלה, יותר שומן']] as const).map(([id, l, d]) => (
-                <button class={'opt' + (p.pace === id ? ' on' : '')} onClick={() => setProfile({ pace: id })}>
-                  <span>{l}<small class="mu" style={{ display: 'block', fontSize: 13 }}>{d}</small></span><span class="rd" />
-                </button>
-              ))}
-            </div>
+            <div class="g card" style={{ marginTop: 12 }}><GoalFields p={p} set={setProfile} /></div>
             <button class="btn block" style={{ marginTop: 14 }} onClick={recalc}><RefreshCw /> חשב יעדים מהפרופיל</button>
             <div class="note">הערכה בלבד. אחרי 2-3 שבועות כדאי לכייל לפי מגמת המשקל.</div>
           </>

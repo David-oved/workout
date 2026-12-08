@@ -52,7 +52,7 @@ export function defaultState(): State {
     water: {},
     dayOverride: {},
     health: {},
-    meta: { createdAt: Date.now(), onboarded: false },
+    meta: { createdAt: Date.now(), onboarded: false, toured: false },
   };
 }
 
@@ -92,7 +92,7 @@ function migrate(raw: any): State {
     dayOverride: raw.dayOverride && typeof raw.dayOverride === 'object' ? raw.dayOverride : {},
     health: raw.health && typeof raw.health === 'object' ? raw.health : {},
     // מי שכבר השתמש באפליקציה לא עובר שוב את ההיכרות; משתמש חדש כן
-    meta: { ...base.meta, ...(raw.meta ?? {}), onboarded: raw.meta?.onboarded ?? true },
+    meta: { ...base.meta, ...(raw.meta ?? {}), onboarded: raw.meta?.onboarded ?? true, toured: raw.meta?.toured ?? true },
     schema: SCHEMA,
   };
 }
