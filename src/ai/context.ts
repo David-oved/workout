@@ -4,6 +4,8 @@ import { DAY_NAMES, addDays, dow, todayKey } from '../core/dates';
 import { dishPer100 } from '../core/meal';
 import { getFood } from '../data/foodDb';
 import { baselineOf, burnOf, restKcal, weekHealth } from '../core/health';
+import { exerciseOf } from '../core/exercise';
+import { planOf } from '../core/goal';
 
 /**
  * בונה את בלוק "נתוני האפליקציה" שנשלח ל-AI עם ההודעה האחרונה: פרופיל, יעדים, 14 הימים האחרונים,
@@ -22,9 +24,11 @@ export function buildAppData(date: string): string {
   if (!info.tracked) out.push('NOTE: this date is a NO-TRACKING day: he chose not to count food on it (for example a weekend or holiday). Do not coach on calories or targets for this date, do not say he is behind or ahead, and do not suggest what to eat to close the day. If he tells you what he ate, just help log it without judging.');
   out.push(`date ${date} (${DAY_NAMES[dow(date)]}); location ${info.place === 'dorm' ? 'dorm' : 'home'}; training ${info.training ? 'yes' : 'no'}.`);
   out.push(`eaten: ${info.eaten.k} kcal, protein ${info.eaten.p}g, carbs ${info.eaten.c}g, fat ${info.eaten.f}g. Targets today: ${info.target.k} kcal, protein ${info.target.p}g, carbs ${info.target.c}g, fat ${info.target.f}g.${info.bonus ? ` The target already includes +${info.bonus} kcal because he moved more than usual today.` : ''}`);
-  if (s.settings.health?.on) {
+  if (s.settings.health?.on || exerciseOf(s, date).k > 0) {
     const b = burnOf(s, date);
-    if (b) out.push(`movement (from his phone health data): ${b.steps !== undefined ? `${b.steps} steps, ` : ''}active energy ${b.active} kcal${b.est ? ' (estimated from steps, he has no watch)' : ''}; total burn ${b.partial ? 'so far today' : 'that day'} about ${b.total} kcal${b.partial ? ` (expected for the full day about ${b.full})` : ''} (resting and daily living ${b.rest}). All burn numbers are estimates.`);
+    const ex = exerciseOf(s, date);
+    if (ex.items.length) out.push(`activities and workouts that day (estimated calories burned): ${ex.items.map((x) => `${x.name} ${x.min} min about ${x.kcal} kcal`).join('; ')}.${b && !b.exCounted ? ' His watch already counts exercise inside active energy.' : ''}`);
+    if (b) out.push(`movement (from his phone health data): ${b.steps !== undefined ? `${b.steps} steps, ` : ''}movement energy ${b.active - (b.exCounted ? b.exercise : 0)} kcal${b.exCounted && b.exercise ? ` plus exercise ${b.exercise} kcal (listed above)` : ''}${b.est ? ' (estimated from steps, he has no watch)' : ''}; total burn ${b.partial ? 'so far today' : 'that day'} about ${b.total} kcal${b.partial ? ` (expected for the full day about ${b.full})` : ''} (resting and daily living ${b.rest}). All burn numbers are estimates.`);
   }
 
   if (ai.shareData) {
@@ -32,7 +36,8 @@ export function buildAppData(date: string): string {
     const w = s.weights;
     const lastW = w[w.length - 1]?.kg ?? p.weightKg;
     out.push('[APP DATA]');
-    out.push(`profile: age ${p.age}, height ${p.heightCm} cm, current weight ${lastW} kg, goal ${p.goalKg} kg, chosen pace ${p.pace}.`);
+    const pl = planOf(p);
+    out.push(`profile: age ${p.age}, height ${p.heightCm} cm, current weight ${lastW} kg, goal weight ${p.goalKg} kg, chosen pace ${p.pace}. Plan: ${pl.applied}${pl.goal !== pl.applied ? ` (he asked for ${pl.goal}, not safe for him)` : ''}, planned daily balance ${pl.applied === 'cut' ? '-' + Math.round(-pl.delta) : pl.applied === 'gain' ? '+' + Math.round(pl.delta) : '0'} kcal.`);
     const t = s.settings.targets;
     out.push(`targets: rest day ${t['dorm-rest'].k} kcal / ${t['dorm-rest'].p}g protein; training day ${t['dorm-train'].k} kcal / ${t['dorm-train'].p}g protein.`);
     const days: string[] = [];
@@ -52,6 +57,8 @@ export function buildAppData(date: string): string {
       if (steps) out.push(`steps last 7 days: ${steps}.${bs ? ` His usual: about ${Math.round(bs.steps)} steps and ${Math.round(bs.active)} active kcal a day.` : ''}`);
       if (hw.avgBurn !== null && hw.avgEaten !== null) out.push(`last 7 days average: ate ${hw.avgEaten} kcal, burned about ${hw.avgBurn} kcal (resting and daily living ${Math.round(restKcal(s) * 1.2)} + movement), balance ${hw.bal! >= 0 ? '+' : ''}${hw.bal} kcal/day. Estimates, not measurements.`);
     }
+    const acts = (s.activities ?? []).filter((x) => x.date >= addDays(today, -7)).sort((a, b) => a.date.localeCompare(b.date));
+    if (acts.length) out.push(`unplanned activities last 7 days: ${acts.map((x) => `${x.date.slice(5)} ${x.name} ${x.min} min about ${x.kcal} kcal`).join('; ')}.`);
     const from = addDays(today, -14);
     const past = s.workouts.filter((x) => x.date >= from && x.date < today);
     const done = past.filter((x) => x.status === 'done').length;

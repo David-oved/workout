@@ -55,6 +55,11 @@ export function parseActivity(text: string): { kind: ActivityKind; min: number; 
   return { kind, min: Math.round(min), named: true };
 }
 
+/** האם טקסט שנכתב במסך ההוספה הוא פעילות ולא אוכל (מילות פעילות מפורשות, ובלי מילות אכילה) */
+const ACT_HINT = /(רצתי|ריצה|שיחקתי|הלכתי|הליכה|רכבתי|אופניים|שחיתי|שחייה|התאמנתי|אימון|טיול|ספינינג|יוגה|קרוספיט|hiit|כדורגל|כדורסל|טניס|פאדל|אגרוף|טיפוס|זומבה|ריקוד|רקדתי|קפצתי|חתירה)/i;
+const FOOD_HINT = /(אכלתי|שתיתי|אוכל|ארוחה|פיתה|לחם|אורז|עוף|ביצ|גבינה|שייק|חלבון|קפה|תה |סלט)/;
+export const looksLikeActivity = (text: string): boolean => ACT_HINT.test(text) && !FOOD_HINT.test(text) && !!parseActivity(text);
+
 export interface ExItem { id: string; name: string; min: number; kcal: number; est: boolean; src: 'activity' | 'workout'; ref: string }
 
 /** כל מה שנשרף מפעילות באותו יום: פעילויות שהוספת, ואימונים מהתוכנית שסימנת כבוצעו (הערכה, או מה שעדכנת) */

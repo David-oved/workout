@@ -5,6 +5,9 @@ import { DAY_NAMES, addDays, dow, todayKey } from '../core/dates';
 import { e1rm } from '../data/exercises';
 import { chatTurn } from './gemini';
 import { buildAppData } from './context';
+import { balanceOf } from '../core/balance';
+import { exerciseOf } from '../core/exercise';
+import { GOAL_LABEL, planOf } from '../core/goal';
 import type { State } from '../core/types';
 
 /**
@@ -23,6 +26,15 @@ export function dayFacts(s: State, date: string): DayFacts {
   lines.push(`eaten: ${e.k} kcal (${Math.round((e.k / t.k) * 100)}% of ${t.k}), protein ${e.p}g of ${t.p}, carbs ${e.c}g of ${t.c}, fat ${e.f}g of ${t.f}.`);
   const meals = info.entries.map((x) => `${slotName(s, x.slot)}: ${x.name} (${x.k} kcal, ${x.p}g protein)`);
   lines.push(meals.length ? `meals logged:\n- ${meals.join('\n- ')}` : 'no meals logged.');
+  const today = todayKey(s.settings.resetHour);
+  const plan = planOf(s.settings.profile);
+  lines.push(`goal: ${plan.applied}${plan.goal !== plan.applied ? ` (he asked for ${plan.goal}, but it is not safe for him, so the plan is ${plan.applied})` : ''}; planned daily balance ${plan.applied === 'cut' ? '-' + Math.round(-plan.delta) : plan.applied === 'gain' ? '+' + Math.round(plan.delta) : '0'} kcal.`);
+  const bal = balanceOf(s, date, today);
+  const ex = exerciseOf(s, date);
+  if (bal) {
+    lines.push(`calorie burn (estimate, plus or minus 10 to 20 percent): ${bal.today ? 'expected for the full day' : 'that day'} about ${bal.today ? bal.full : bal.burned} kcal = resting and daily living ${bal.rest} + steps/movement ${bal.stepsK} + exercise ${bal.exCounted ? bal.exercise : 0}${bal.exCounted ? '' : ' (his watch already counts exercise)'}. Steps: ${bal.haveSteps ? bal.steps : 'not available'}. Eaten minus burned: ${Math.round(bal.net)} kcal (negative = deficit). App verdict: "${bal.verdict}".`);
+  }
+  if (ex.items.length) lines.push(`activities and workouts with estimated calories burned:\n- ${ex.items.map((x) => `${x.name}: ${x.min} min, about ${x.kcal} kcal${x.src === 'workout' ? ' (planned workout marked done)' : ' (unplanned activity he added)'}`).join('\n- ')}`);
   if (s.settings.show.water) lines.push(`water: ${((s.water[date] ?? 0) / 1000).toFixed(2)} L.`);
 
   const planned = info.workouts.filter((w) => w.status !== 'skipped');
@@ -63,15 +75,21 @@ export function ruleSummary(s: State, date: string): string[] {
   out.push(`קלוריות: ${fmt(f.k)} מתוך ${fmt(f.tk)} (${Math.round((f.k / f.tk) * 100)}%)`);
   out.push(`חלבון: ${fmt(f.p)} מתוך ${fmt(f.tp)} ג׳${f.p < f.tp * 0.9 ? `, חסרו ${fmt(f.tp - f.p)}` : ''}`);
   out.push(`אימון: ${f.training}`);
+  const st = store.get();
+  const bal = balanceOf(st, date, todayKey(st.settings.resetHour));
+  if (bal) out.push(`${bal.today ? 'צפי נשרף' : 'נשרף'}: כ-${fmt(bal.today ? bal.full : bal.burned)} קל׳ · ${bal.verdict}`);
+  const acts = exerciseOf(st, date).items.filter((x) => x.src === 'activity');
+  if (acts.length) out.push(`פעילות: ${acts.map((x) => `${x.name} ${x.min} דק׳ (כ-${fmt(x.kcal)} קל׳)`).join(', ')}`);
   return out;
 }
 
-const INSTR = `Write his END-OF-DAY SUMMARY in Hebrew, as a short message with four bold headings. Be specific and use his real numbers, compare them with his targets, and do not invent anything that is not in the data below.
+const INSTR = `Write his END-OF-DAY SUMMARY in Hebrew, as a short message with four bold headings, plus a fifth one (**פעילות ומאזן**) only when the data below has calorie burn or activities. Be specific and use his real numbers, compare them with his targets, and do not invent anything that is not in the data below.
 **איך אכלת** - what went well and what fell short today (calories, protein, meal timing/gaps).
 **אימון** - what he trained and how it went (sets, volume, records). If he had no workout, say it was a rest day; if a workout was planned but nothing was logged, say so and ask him to log it next time.
+**פעילות ומאזן** - only if burn or activity data exists: steps, any unplanned activity he added, and in plain words whether eaten versus burned fits his goal (cut: a deficit near the plan; gain: a modest surplus; maintain: near zero). Mention that burn numbers are estimates. If he did an activity that was not in his plan, acknowledge it. Skip this heading when there is no burn data.
 **מה לשפר** - the 1 or 2 most important things, concrete.
 **מחר** - one concrete recommendation: what to eat and roughly when (use that day's dorm/home location), and anything for training or recovery.
-Keep it under 170 words, direct and warm, no lecture. If almost nothing was logged, say that honestly and keep it very short. Return "items": [] and "products": [].`;
+Keep it under 200 words, direct and warm, no lecture. If almost nothing was logged, say that honestly and keep it very short. Return "items": [] and "products": [].`;
 
 export async function generateSummary(date: string): Promise<string> {
   const s = store.get();

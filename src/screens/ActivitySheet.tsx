@@ -39,6 +39,8 @@ export function ActivitySheet() {
       const it = exerciseOf(store.get(), req.date).items.find((x) => x.ref === req.id);
       setDraft(it ? { name: it.name, min: it.min, kcal: it.kcal, note: it.src === 'workout' ? 'אימון מהתוכנית' : '', ai: false } : null);
     } else setDraft(null);
+    // טקסט שהגיע ממסך ההוספה (למשל ״רצתי 40 דקות״): מעריכים אותו מיד
+    if (req.text && !req.id) { setText(req.text); void estimate(req.text); }
   }, [req?.date, req?.id, !!req]);
 
   const close = () => setUi({ activitySheet: null });
@@ -57,8 +59,8 @@ export function ActivitySheet() {
     const perMin = k ? kcalFor(k.met, kg, 60) / 60 : draft.min > 0 ? draft.kcal / draft.min : 0;
     setDraft({ ...draft, min, kcal: Math.round(perMin * min) });
   };
-  const estimate = async () => {
-    const t = text.trim();
+  const estimate = async (override?: string) => {
+    const t = (override ?? text).trim();
     if (!t) return;
     setBusy(true); setErr('');
     const r = await estimateActivity(t, configured);

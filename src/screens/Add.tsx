@@ -19,6 +19,7 @@ import { AmtInput, FoodPicker, FoodRow } from './FoodPicker';
 import { PotSheet } from './Pot';
 import { openCamera } from '../ui/camera';
 import { openScanner } from '../ui/scan';
+import { looksLikeActivity } from '../core/exercise';
 import { unlockAudio } from '../ui/fx';
 import { ProductCard } from './ProductCard';
 import { parseMeal, parseNewProduct, type Parsed } from '../core/parse';
@@ -154,6 +155,8 @@ export function AddScreen() {
   /** כתיבה במסך הפתיחה: עם AI הולך לשיחה, בלי AI נכנס לחיפוש החכם המקומי */
   const homeSubmit = () => {
     if (!q.trim()) return;
+    // ״רצתי 40 דקות״ וכדומה: זו פעילות ולא ארוחה, ולכן עוברים להערכת קלוריות שנשרפו
+    if (looksLikeActivity(q)) { const t = q.trim(); setQ(''); close(); setUi({ activitySheet: { date, text: t } }); return; }
     if (configured) submit(); else goTiles();
   };
   /** צילום ממסך הפתיחה: נשלח ל-AI מיד (צלחת, תווית או ברקוד), וממשיכים לתקן בשיחה */
