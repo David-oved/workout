@@ -1,4 +1,5 @@
 import type { State } from './types';
+import { calibDismissed, calibSuggestion } from './calibrate';
 import { addDays, dow, todayKey } from './dates';
 import { dayInfo } from './calc';
 import { isTracked } from './tracking';
@@ -134,5 +135,6 @@ export function nudgesFor(s: State, now = new Date()): Nudge[] {
   const goal = Math.round((s.settings.profile.weightKg * 35) / 250) * 250 + (info.training ? 500 : 0);
   const ml = s.water[today] ?? 0;
   if (s.settings.show.water && nowMin >= 14 * 60 && ml < goal * 0.4) out.push({ id: 'water', text: `שתית ${(ml / 1000).toFixed(1)} ליטר מתוך ${(goal / 1000).toFixed(1)}`, cta: { label: '+ כוס', kind: 'water' } });
+  if (!calibDismissed() && calibSuggestion(s, today)) out.push({ id: 'calib', text: 'יש הצעת כיול אישי לתחזוקה שלך, לפי המשקל והאכילה של 3 שבועות', cta: { label: 'ראה', kind: 'progress' } });
   return out.slice(0, 3);
 }

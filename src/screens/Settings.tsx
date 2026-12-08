@@ -500,6 +500,12 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
               </div>
             </div>
             <div class="g card" style={{ marginTop: 12 }}><GoalFields p={p} set={setProfile} /></div>
+            {p.calib && (
+              <div class="g card" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ flex: 1, fontSize: 14, lineHeight: 1.5 }}>כיול אישי פעיל: התחזוקה שלך כ-<b class="num">{fmt(p.calib.est)}</b> קל׳ (חושבה מהמשקל והאכילה). היעדים כבר מבוססים עליה.</span>
+                <button class="btn sm" onClick={() => { const np = { ...p, calib: undefined }; actions.saveSettings({ profile: np, targets: suggestTargets(np) }); toast('הכיול אופס'); }}>אפס</button>
+              </div>
+            )}
             <button class="btn block" style={{ marginTop: 14 }} onClick={recalc}><RefreshCw /> חשב יעדים מהפרופיל</button>
             <div class="note">הערכה בלבד. אחרי 2-3 שבועות כדאי לכייל לפי מגמת המשקל.</div>
           </>

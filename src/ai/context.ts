@@ -37,7 +37,7 @@ export function buildAppData(date: string): string {
     const lastW = w[w.length - 1]?.kg ?? p.weightKg;
     out.push('[APP DATA]');
     const pl = planOf(p);
-    out.push(`profile: age ${p.age}, height ${p.heightCm} cm, current weight ${lastW} kg, goal weight ${p.goalKg} kg, chosen pace ${p.pace}. Plan: ${pl.applied}${pl.goal !== pl.applied ? ` (he asked for ${pl.goal}, not safe for him)` : ''}, planned daily balance ${pl.applied === 'cut' ? '-' + Math.round(-pl.delta) : pl.applied === 'gain' ? '+' + Math.round(pl.delta) : '0'} kcal.`);
+    out.push(`profile: age ${p.age}, height ${p.heightCm} cm, current weight ${lastW} kg, goal weight ${p.goalKg} kg, chosen pace ${p.pace}. Plan: ${pl.applied}${pl.goal !== pl.applied ? ` (he asked for ${pl.goal}, not safe for him)` : ''}, planned daily balance ${pl.applied === 'cut' ? '-' + Math.round(-pl.delta) : pl.applied === 'gain' ? '+' + Math.round(pl.delta) : '0'} kcal.${p.calib ? ` His maintenance was calibrated from real data (weight trend vs intake over ${p.calib.n} logged days) to about ${p.calib.est} kcal/day, so trust that over generic formulas.` : ''}`);
     const t = s.settings.targets;
     out.push(`targets: rest day ${t['dorm-rest'].k} kcal / ${t['dorm-rest'].p}g protein; training day ${t['dorm-train'].k} kcal / ${t['dorm-train'].p}g protein.`);
     const days: string[] = [];

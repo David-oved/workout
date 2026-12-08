@@ -1618,3 +1618,19 @@ body.wow .screen.on.gon{opacity:0}
 .acs-note{font-size:12.5px;text-align:center;margin-top:8px;line-height:1.5}
 .acs-acts{display:flex;gap:8px;margin-top:14px}
 .acs-acts .btn svg{width:16px;height:16px}
+
+/* ---------- כיול אישי ---------- */
+.cb p{margin:0 0 10px;font-size:14.5px;line-height:1.65}
+.cb-on{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:rgb(var(--ar) / .12);margin-bottom:12px;font-size:13.5px;line-height:1.5}
+.cb-on svg{width:18px;height:18px;color:var(--accent);flex:none}
+.cb-on span{flex:1}
+.cb-t{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);font-size:14px}
+.cb-t b{font-size:17px}
+.cb-n{font-size:12.5px;line-height:1.55;margin-top:8px}
+.cb-a{display:flex;gap:8px;margin-top:12px}
+.cb-a .btn{flex:1;height:44px}
+.cb-p{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.cb-p>div{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
+.cb-p b{text-align:left;color:var(--tx)}
+.cb-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}
+.cb-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}

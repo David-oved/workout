@@ -93,7 +93,9 @@ export interface Profile { sex?: 'm' | 'f'; age: number; heightCm: number; weigh
   /** מכפיל פעילות (1.4 קל, 1.55 בינוני, 1.7 גבוה); ריק = ברירת מחדל לפי מטרה */
   act?: number;
   /** יש מצב שמחייב ליווי רפואי (הריון, הנקה, הפרעת אכילה, מחלה): אין גירעון קלורי */
-  care?: boolean }
+  care?: boolean;
+  /** כיול התחזוקה מהנתונים: f = מקדם על התחזוקה שהנוסחה נותנת, est = התחזוקה שחושבה (קל׳), n = ימים, at = מתי */
+  calib?: { f: number; est: number; n: number; at: number } }
 
 /** תזכורות: ארוחות לפי שעות הארוחות, שקילה שבועית, סגירת יום, ו"דחיפות" בתוך האפליקציה */
 export interface Remind {

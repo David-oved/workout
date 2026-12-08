@@ -115,7 +115,7 @@ export function planOf(p: Profile): Plan {
     }
   }
 
-  const maintain = bmr * (p.act && p.act >= 1.2 && p.act <= 2 ? p.act : K.activity[applied]);
+  const maintain = bmr * (p.act && p.act >= 1.2 && p.act <= 2 ? p.act : K.activity[applied]) * (p.calib?.f ?? 1);
   let delta = 0;
   if (applied === 'gain') delta = K.surplus[p.pace];
   if (applied === 'cut') {

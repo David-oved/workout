@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { Settings as Cog, Scale, Check, Dumbbell, Sparkles, Trophy, TrendingUp, ChevronLeft, ChevronRight, ChevronDown, ArrowUp, ArrowDown, Minus, CalendarDays, Lightbulb, Flame, Footprints, Target } from 'lucide-preact';
+import { Settings as Cog, Scale, Check, Dumbbell, Sparkles, Trophy, TrendingUp, ChevronLeft, ChevronRight, ChevronDown, ArrowUp, ArrowDown, Minus, CalendarDays, Lightbulb, Flame, Footprints, Target, Gauge } from 'lucide-preact';
 import { store } from '../core/state';
 import { actions } from '../core/actions';
 import { dayInfo, fmt } from '../core/calc';
@@ -12,6 +12,7 @@ import { aiState } from '../ai/gemini';
 import { sendMessage } from '../ai/chat';
 import { shiftTargets, weeklyReview } from '../core/review';
 import { GOAL_LABEL, K, planOf } from '../core/goal';
+import { CalibCard, hasCalibSuggestion } from './CalibCard';
 import { streakOf } from '../core/streak';
 import { e1rm } from '../data/exercises';
 import { hold, openMenu } from '../ui/actmenu';
@@ -501,6 +502,10 @@ export function ProgressScreen() {
         {review.lines.map((l, i) => <div class={'rv-l ' + l.tone} key={i}><i />{l.text}</div>)}
         {review.action && <button class="btn primary block" style={{ marginTop: 12 }} onClick={() => applyShift(review.action!.deltaK)}>{review.action.label}</button>}
         <button class="btn block" style={{ marginTop: 8 }} onClick={askAi}><Sparkles />סכם לי עם ה-AI</button>
+      </Fold>
+
+      <Fold icon={<Gauge />} title="כיול אישי של התחזוקה" hint={s.settings.profile.calib ? `כ-${fmt(s.settings.profile.calib.est)} קל׳` : 'לפי המשקל והאכילה'} badge={hasCalibSuggestion(s, today)}>
+        <CalibCard today={today} />
       </Fold>
 
       <Fold icon={<Trophy />} title="שיאים ותוכנית" hint={records.length ? `${records.length} שיאים` : 'תוכנית האימונים'}>

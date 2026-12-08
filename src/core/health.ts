@@ -22,7 +22,7 @@ export const weightNow = (s: State): number => [...s.weights].sort((a, b) => a.d
 /** שריפה במנוחה ביממה שלמה (Mifflin-St Jeor) */
 export function restKcal(s: State): number {
   const p = s.settings.profile;
-  return Math.round(10 * weightNow(s) + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'f' ? -161 : 5));
+  return Math.round((10 * weightNow(s) + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'f' ? -161 : 5)) * (p.calib?.f ?? 1));
 }
 
 export const hasHealth = (s: State, date: string): boolean => {
