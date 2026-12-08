@@ -4,6 +4,8 @@ import { CountNum } from '../ui/anim';
 import { burst, rain, confetti, floatText } from '../ui/fx';
 import { streakOf } from '../core/streak';
 import { InboxStrip } from './InboxCard';
+import { BalanceCard } from './Balance';
+import { exerciseOf } from '../core/exercise';
 import { buildCandidates, candMacros, gapSuggestions, makeEntries, tray, trayAdd, trayClear, type Cand } from '../ui/tray';
 import { EventList } from '../ui/EventList';
 import { bridge, refreshEvents, syncWorkouts } from '../core/bridge';
@@ -199,6 +201,7 @@ export function TodayScreen() {
   const weekAgo = Date.now() - 7 * 86400_000;
   const needBackup = s.entries.length > 6 && (s.meta.lastBackup ?? 0) < weekAgo;
   const streak = streakOf(s, today);
+  const acts = exerciseOf(s, date).items.filter((x) => x.src === 'activity');
 
   const go = (n: number) => setUi({ date: addDays(date, n) });
   // הפתעות: 7 לחיצות על הכותרת = גשם אימוג'ים, 5 לחיצות על הטבעת = קונפטי
@@ -332,34 +335,6 @@ export function TodayScreen() {
     </div>
   );
 
-  /** תנועה ושריפה מנתוני בריאות: צעדים, כמה שרפת עד עכשיו, ותוספת ליעד אם זזת יותר מהרגיל */
-  const hcfg = s.settings.health;
-  const burn = hcfg?.on ? burnOf(s, date) : null;
-  const hlMenu = () => {
-    const items: MenuItem[] = [{ label: 'סנכרן עכשיו', icon: <RefreshCw />, run: () => void syncHealth(true).then((ok) => toast(ok ? 'הנתונים עודכנו' : 'הסנכרון נכשל')) }];
-    if (aiReady() && burn) {
-      const hint = `[CONTEXT] He long-pressed the movement card. Date ${date}: steps ${burn.steps ?? 'unknown'}, active energy ${burn.active} kcal${burn.est ? ' (estimated from steps, no watch)' : ''}, burned so far about ${burn.total} kcal (${burn.rest} resting/daily living + ${burn.active} movement), expected for the full day about ${burn.full}, eaten ${Math.round(eaten.k)} kcal, today's target ${Math.round(target.k)} kcal${info.bonus ? ` (includes +${info.bonus} kcal for movement above his usual)` : ''}. Be brief and practical.`;
-      items.push({ ai: true, icon: <Sparkles />, label: 'מה זה אומר על היום שלי?', run: () => askAi('מה אתה אומר על התנועה והשריפה שלי היום ביחס למה שאכלתי?', { hint, date }) });
-    }
-    openMenu('תנועה', items, burn ? `נשרפו בתנועה כ-${fmt(burn.active)} קל׳` : undefined);
-  };
-  const hlEl = hcfg?.on ? (
-    burn ? (
-      <button class="g hlc" onClick={() => setUi({ tab: 'progress' })} {...hold(hlMenu)} aria-label="תנועה ושריפה">
-        <div class="hl-ic"><Footprints /></div>
-        <div class="hl-tx">
-          {burn.steps !== undefined ? <b class="num">{fmt(burn.steps)}<small>צעדים</small></b> : <b class="num">{fmt(burn.active)}<small>קל׳ בתנועה</small></b>}
-          <span class="mu num">נשרפו בתנועה כ-{fmt(burn.active)} קל׳{burn.est ? ' (הערכה)' : ''}</span>
-        </div>
-        {info.bonus > 0 && <span class="hl-pill num">+{info.bonus} ליעד</span>}
-      </button>
-    ) : date === today && !Object.keys(s.health).length ? (
-      <button class="g hlc wait" onClick={() => setUi({ settingsOpen: true })}>
-        <div class="hl-ic"><Footprints /></div>
-        <div class="hl-tx"><span>מחכה לנתונים הראשונים מהקיצור</span></div>
-      </button>
-    ) : null
-  ) : null;
   // כשיש כרטיס Siri במבט המהיר, המדדים מצטמצמים כדי שהכל ייכנס במסך
   const roomy = !s.inbox.length;
   const heroEl = (big: boolean) => (
@@ -403,7 +378,7 @@ export function TodayScreen() {
       onTouchEnd={() => { if (pd.current.on && pd.current.dy > 120) setUi({ glance: true }); pd.current.on = false; }}>
       {hdEl(false)}
       {off ? restEl(false) : <>{heroEl(false)}{macrosEl(false)}</>}
-      {hlEl}
+      <BalanceCard date={date} today={today} />
 
       <InboxStrip />
       {date === today && <Nudges today={today} fallback={!off ? <Ideas date={date} today={today} /> : null} />}
@@ -433,8 +408,14 @@ export function TodayScreen() {
         <button class="qa" onClick={() => setUi({ copyDay: date })}><Copy /> העתק מיום קודם</button>
       )}
 
-      {info.workouts.length > 0 && <div class="sec"><span>אימון</span></div>}
+      {(info.workouts.length > 0 || acts.length > 0) && <div class="sec"><span>אימון ופעילות</span></div>}
       {info.workouts.map((w) => <WorkoutCard w={w} key={w.id} />)}
+      {acts.map((a) => (
+        <button class="g wcard act" key={a.id} onClick={() => setUi({ activitySheet: { date, id: a.ref } })}>
+          <div class="ic done"><Dumbbell size={22} /></div>
+          <div class="tx"><b>{a.name}</b><span class="mu num">{a.min} דק׳ · כ-{fmt(a.kcal)} קל׳ נשרפו</span></div>
+        </button>
+      ))}
 
       {((!off && info.entries.length > 0) || !!s.summaries[date]) && <button class="g sumrow" onClick={() => setUi({ summary: date })}>
         <Sparkles />
@@ -470,6 +451,7 @@ export function TodayScreen() {
       {info.workouts.length === 0 && (
         <button class="qa" onClick={() => setUi({ workoutSheet: { date } })}><Dumbbell /> הוסף אימון ליום הזה</button>
       )}
+      <button class="qa" onClick={() => setUi({ activitySheet: { date } })}><Plus /> הוסף פעילות שלא תוכננה</button>
 
       {needBackup && (
         <button class="g card" style={{ width: '100%', marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'right' }} onClick={() => setUi({ settingsOpen: true })}>

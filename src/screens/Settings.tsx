@@ -385,6 +385,14 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
                     {hs.msg && <div class="mu" style={{ marginTop: 8 }}>{hs.msg}</div>}
                   </div>
 
+                  <div class="sec"><span>שעון חכם</span></div>
+                  <div class="g rows">
+                    <button class="row2" onClick={() => actions.saveSettings({ health: { ...set.health, watch: !set.health.watch } })}>
+                      <span>יש לי שעון שסופר אימונים<small>אם השעון כבר מחשב את האימונים בתוך האנרגיה הפעילה, אימונים ופעילות שתוסיף לא יתווספו שוב לנשרף, כדי לא לספור פעמיים.</small></span>
+                      <span class={'tgl' + (set.health.watch ? ' on' : '')} />
+                    </button>
+                  </div>
+
                   <div class="sec"><span>התאמת היעד לתנועה</span></div>
                   <div class="g rows">
                     <button class="row2" onClick={() => actions.saveSettings({ health: { ...set.health, adjust: !set.health.adjust } })}>

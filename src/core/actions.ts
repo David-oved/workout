@@ -1,6 +1,6 @@
 import { del } from 'idb-keyval';
 import { update } from './state';
-import type { Plan, Session, Dish, Entry, Food, FoodEdit, CustomFood, Routine, Settings, Workout, WorkoutStatus, InboxItem } from './types';
+import type { Activity, Plan, Session, Dish, Entry, Food, FoodEdit, CustomFood, Routine, Settings, Workout, WorkoutStatus, InboxItem } from './types';
 import { addDays, dow, todayKey, uid } from './dates';
 import { ensureWorkouts } from './state';
 
@@ -49,6 +49,18 @@ export const actions = {
       return { ...s, entries: [...s.entries, ...copies] };
     });
     return out;
+  },
+  /** פעילות שנעשתה ולא תוכננה, עם קלוריות שנשרפו */
+  addActivity(a: Omit<Activity, 'id' | 'ts'>): Activity {
+    const act: Activity = { ...a, id: uid(), ts: Date.now() };
+    update((s) => ({ ...s, activities: [...(s.activities ?? []), act] }));
+    return act;
+  },
+  updateActivity(id: string, patch: Partial<Activity>) {
+    update((s) => ({ ...s, activities: (s.activities ?? []).map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+  },
+  removeActivity(id: string) {
+    update((s) => ({ ...s, activities: (s.activities ?? []).filter((x) => x.id !== id) }));
   },
   removeEntries(ids: string[]) {
     update((s) => ({ ...s, entries: s.entries.filter((e) => !ids.includes(e.id)) }));

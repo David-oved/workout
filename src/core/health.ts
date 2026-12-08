@@ -1,5 +1,6 @@
 import type { State } from './types';
 import { addDays } from './dates';
+import { exerciseOf } from './exercise';
 
 /**
  * נתוני בריאות (צעדים, אנרגיה פעילה) מגיעים מקיצור באייפון. כאן מחשבים מהם כמה שרפת ביום:
@@ -61,14 +62,23 @@ export function adjustOf(s: State, date: string): number {
   return extra < 30 ? 0 : Math.min(600, Math.round(extra / 10) * 10);
 }
 
-/** כמה שרפת: מנוחה ועיכול + תנועה. להיום, המנוחה היא החלק היחסי של היממה עד עכשיו (total), ו-full הוא הצפי לכל היום */
-export function burnOf(s: State, date: string, now = new Date()): { rest: number; active: number; total: number; full: number; est: boolean; steps?: number; partial: boolean } | null {
+/**
+ * כמה שרפת: מנוחה ועיכול + תנועה (צעדים או אנרגיה פעילה) + פעילות ואימונים שסימנת.
+ * אם יש שעון שכבר סופר אימונים בתוך האנרגיה הפעילה (health.watch) ויש אנרגיה פעילה אמיתית, האימונים לא מתווספים שוב.
+ * להיום, המנוחה היא החלק היחסי של היממה עד עכשיו (total), ו-full הוא הצפי לכל היום.
+ */
+export function burnOf(s: State, date: string, now = new Date()): { rest: number; active: number; steps?: number; total: number; full: number; est: boolean; partial: boolean; exercise: number; exCounted: boolean; noSteps: boolean } | null {
   const a = activeOf(s, date);
-  if (!a) return null;
+  const ex = exerciseOf(s, date);
+  if (!a && !ex.k) return null;
+  const watch = !!s.settings.health?.watch && !!a && !a.est;
+  const exCounted = !watch;
   const partial = date === calToday();
   const frac = partial ? Math.min(1, (now.getHours() * 60 + now.getMinutes()) / 1440) : 1;
-  const rest = Math.round(restKcal(s) * LIVING * frac);
-  return { rest, active: a.k, total: rest + a.k, full: Math.round(restKcal(s) * LIVING) + a.k, est: a.est, steps: s.health[date]?.steps, partial };
+  const restFull = Math.round(restKcal(s) * LIVING);
+  const rest = Math.round(restFull * frac);
+  const active = (a?.k ?? 0) + (exCounted ? ex.k : 0);
+  return { rest, active, total: rest + active, full: restFull + active, est: a ? a.est : true, steps: s.health?.[date]?.steps, partial, exercise: ex.k, exCounted, noSteps: !a };
 }
 
 /** השוואה לשבוע האחרון: ממוצע צעדים, שרפה מול אכילה, והערכת שינוי משקל. ימים שלא נספרים לא נכנסים */

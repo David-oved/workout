@@ -66,7 +66,13 @@ export interface Workout {
   title: string;
   status: WorkoutStatus;
   routineId?: string;
+  /** משך וקלוריות שנשרפו (אם עדכנת ידנית). ריק = הערכה אוטומטית */
+  min?: number;
+  kcal?: number;
 }
+
+/** פעילות שנעשתה ולא תוכננה (כדורגל, ריצה...) עם הערכת קלוריות שנשרפו */
+export interface Activity { id: string; date: string; name: string; min: number; kcal: number; est?: boolean; ts: number; src?: 'list' | 'ai' | 'manual' }
 export interface Routine { id: string; dow: number; time: string; title: string }
 export interface SetLog { kg: number; reps: number } // reps = שניות כשהתרגיל בזמן
 export interface ExLog { name: string; sets: SetLog[]; unit?: 'reps' | 'sec'; group?: string; target?: { sets: number; reps: number } }
@@ -112,7 +118,7 @@ export interface Settings {
   /** ימים בשבוע (0 = ראשון) שלא סופרים בהם אוכל, למשל שישי ושבת */
   offDays: number[];
   /** צעדים ואנרגיה מאפליקציית בריאות (דרך קיצורים): הצגה, והתאמת היעד לפי תנועה */
-  health: { on: boolean; adjust: boolean; eatBack: number };
+  health: { on: boolean; adjust: boolean; eatBack: number; /** יש שעון שכבר סופר אימונים בתוך האנרגיה הפעילה */ watch?: boolean };
   cal: { enabled: boolean; feedId: string; alertMin: number };
   remind: Remind;
   /** מה מוצג ואיך: מים (כבוי כברירת מחדל), אנימציות והפתעות, ומנוחה בין סטים (0 = בלי טיימר) */
@@ -157,6 +163,7 @@ export interface State {
   plans: Plan[];
   activePlan: string | null;
   sessions: Session[];
+  activities: Activity[];
   summaries: Record<string, { text: string; ts: number; model: string }>; // סיכומי סוף יום מה-AI לפי תאריך
   water: Record<string, number>; // מ״ל לפי תאריך
   /** שינוי ידני לתאריך בודד: true = סופרים בכל זאת, false = לא סופרים */
