@@ -34,7 +34,7 @@ export function BalanceCard({ date, today }: { date: string; today: string }) {
           {healthOn ? 'מחכה לנתוני הצעדים מהקיצור. בינתיים אפשר להוסיף פעילות ידנית.' : 'כמה אתה שורף ביום? חבר את הצעדים מאפליקציית בריאות, או הוסף פעילות ידנית, ונראה כמה נשרף מול כמה אכלת.'}
         </div>
         <div class="bal-acts">
-          {!healthOn && <button class="btn sm" onClick={() => setUi({ settingsOpen: true, settingsPage: 'health' })}><Footprints />חבר צעדים</button>}
+          {!healthOn && <button class="btn sm" onClick={() => setUi({ settingsOpen: true, settingsPage: 'siri' })}><Footprints />חבר צעדים</button>}
           <button class="btn sm primary" onClick={addAct}><Plus />הוסף פעילות</button>
         </div>
       </div>

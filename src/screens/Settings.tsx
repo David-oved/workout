@@ -20,14 +20,14 @@ import { FullScreen, Sheet } from '../ui/components';
 import { exportBackup, importBackup } from '../core/backup';
 import { clearLog, fmtSnap, readLog, snapshot } from '../viewportLog';
 import { srvEnabled, setSrvEnabled } from '../siri/cfg';
-import { healthUrl, healthState, syncHealth } from '../siri/health';
-import { baselineOf } from '../core/health';
 import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
 import { APP_VERSION, BUILD_ID, updater, checkForUpdate, applyUpdate } from '../update/updater';
 import type { Macros, Profile, TargetKey } from '../core/types';
 import { THEMES, themeOf } from '../ui/themes';
 import { startTour } from './Tour';
 import { GoalFields } from './GoalFields';
+import { InstallShortcut } from './InstallShortcut';
+import { HealthShortcut } from './HealthShortcut';
 
 type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'updates' | 'calendar' | 'gcal' | 'cals' | 'ai' | 'aimodels' | 'aiknow' | 'remind' | 'look' | 'siri' | 'ailog' | 'health';
 /** לאן חוזרים מכל מסך (ברירת מחדל: הגדרות) */
@@ -229,8 +229,8 @@ function SettingsBody() {
             <div class="sec"><span>AI וקיצורים</span></div>
             <div class="g rows">
               <Row icon={<Sparkles />} title="AI תזונה (Gemini)" value={aiS.configured ? 'מחובר' : 'הערכת קלוריות מטקסט ותמונה'} badge={!aiS.configured} onClick={() => setPage('ai')} />
-              <Row icon={<Footprints />} title="תנועה ושריפה" value={set.health.on ? (Object.keys(s.health).length ? 'מחובר · צעדים וקלוריות מהטלפון' : 'מחכה לנתונים מהקיצור') : 'צעדים מאפליקציית בריאות, והיעד מתאים את עצמו'} badge={!set.health.on} onClick={() => setPage('health')} />
-              <Row icon={<Mic />} title="Siri וקיצורים" value={siriOn ? `פעיל · ניתוח בשרת ${srvOn ? 'פעיל' : 'כבוי'}` : 'רשום ארוחה בקול או בתמונה'} badge={!siriOn} onClick={() => setPage('siri')} />
+              <Row icon={<Footprints />} title="תנועה ושריפה" value="שעון חכם והתאמת היעד לפי תנועה" onClick={() => setPage('health')} />
+              <Row icon={<Mic />} title="Siri וקיצורים" value={siriOn ? `פעיל · צעדים ${set.health.on ? (Object.keys(s.health).length ? 'מחוברים' : 'מחכים לנתונים') : 'לא מחוברים'}` : 'ארוחה בקול או בתמונה, וצעדים מהאייפון'} badge={!siriOn} onClick={() => setPage('siri')} />
             </div>
 
             <div class="sec"><span>התראות ויומנים</span></div>
@@ -291,6 +291,7 @@ function SettingsBody() {
                   <div class="sec"><span>הקיצורים (פתח כדי לבנות)</span></div>
                   <details class="g card scd">
                     <summary><b>רישום בקול או בטקסט</b><small>״היי Siri, רשום ארוחה״</small></summary>
+                    <InstallShortcut id="voice" url={siriUrl()} />
                     <Addr v={siriUrl()} label="העתק כתובת" />
                     <ol>
                       <li>בקיצורים: + לקיצור חדש.</li>
@@ -305,6 +306,7 @@ function SettingsBody() {
                   </details>
                   <details class="g card scd">
                     <summary><b>רישום מתמונה</b><small>מצלמים, מוסיפים הערה, והכרטיס מוכן</small></summary>
+                    <InstallShortcut id="photo" url={photoUrl()} />
                     <Addr v={photoUrl()} label="העתק כתובת לתמונות" />
                     <ol>
                       <li><b>״בחר מתפריט״</b>: ״מצלמה״ (פעולה ״צלם תמונה״) ו״גלריה״ (״בחר תמונות״, בלי בחירה מרובה).</li>
@@ -317,13 +319,20 @@ function SettingsBody() {
                   </details>
                   <details class="g card scd">
                     <summary><b>״כמה נשאר לי היום?״</b><small>Siri מקריא קלוריות וחלבון שנשארו</small></summary>
+                    <InstallShortcut id="status" url={statusUrl()} />
                     <Addr v={statusUrl()} label="העתק כתובת" />
                     <ol>
                       <li><b>״קבל תוכן של כתובת URL״</b> עם הכתובת הזו (GET, בלי גוף).</li>
                       <li><b>״אמור טקסט״</b> עם התוצאה, ושם לקיצור: ״כמה נשאר לי״.</li>
                     </ol>
                   </details>
+                </>
+              )}
 
+              <HealthShortcut />
+
+              {sr.on && (
+                <>
                   <div class="sec"><span>אבטחה</span></div>
                   <div class="g card">
                     <div class="mu" style={{ lineHeight: 1.6 }}>הכתובות כוללות מפתח אישי. מי שיש לו אותן יכול לשלוח לך ארוחות ולשאול כמה נשאר לך, לכן הן נשמרות רק בטלפון ולא בגיבוי. אם הן דלפו, צור כתובת חדשה (הקיצורים הישנים יפסיקו לעבוד ויצטרכו עדכון).</div>
@@ -336,55 +345,10 @@ function SettingsBody() {
           );
         })()}
 
-        {page === 'health' && (() => {
-          const hs = healthState.use((x) => x);
-          const days = Object.keys(s.health).sort();
-          const lastDay = days.at(-1);
-          const bs = baselineOf(s, todayKey(set.resetHour));
-          const copy = async (v: string, msg: string) => { try { await navigator.clipboard.writeText(v); toast(msg); } catch { toast('ההעתקה נכשלה'); } };
-          // נבנה ברגע ההעתקה, כדי שהכתובת תמיד תהיה העדכנית (גם אחרי יצירת כתובת חדשה)
-          const makePrompt = () => `Shortcut: "Send Health" (build it by hand, the Shortcuts AI cannot create Health actions)
-
-1. Shortcuts > + (new shortcut). Add the action "Find Health Samples".
-   - Add Filter: Type = Steps
-   - Add Filter: Start Date = Today
-   - If there is a "Limit" option, turn it off.
-2. Add "Calculate Statistics". Change the operation from Average to Sum. The input is the previous result (automatic).
-3. Add "Current Date", then "Format Date" (input: Current Date). Date Format = Custom, format text: yyyy-MM-dd
-4. Add a "Text" action and type exactly this, then insert the two variables from the variable bar above the keyboard:
-   ${healthUrl()}?day=[Formatted Date]&steps=[Statistics]
-   ([Formatted Date] = the output of Format Date, [Statistics] = the output of Calculate Statistics. They must be real variables, not typed text.)
-5. Add "Get Contents of URL". For the URL choose the variable "Text" (step 4). Method stays GET.
-6. Add "Show Result" (only for the first test run; delete it before using the automations).
-7. Run it once and allow access to Health. The result should start with a check mark and the number of steps.
-
-Automation (runs by itself, 5 times a day): Shortcuts > Automation > + > Time of Day > 09:00 > Daily > Run Shortcut: Send Health > choose "Run Immediately" (not "Ask Before Running") and turn off "Notify When Run". One automation can only have one time, so create five of them: 09:00, 13:00, 17:00, 21:00 and 23:55 (the last one closes the day). Before creating them, delete the "Show Result" action from the shortcut so it runs silently.
-
-Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Active Energy, Start Date = Today) + "Calculate Statistics" (Sum), and append &active=[Statistics 2] to the Text in step 4.`;
-          return (
-            <>
-              <div class="g rows">
-                <button class="row2" onClick={() => {
-                  const v = !set.health.on;
-                  if (v && !sr.on) enableSiri();
-                  actions.saveSettings({ health: { ...set.health, on: v } });
-                  if (v) void syncHealth(true);
-                }}>
-                  <span>חיבור לאפליקציית בריאות<small>קיצור באייפון שולח לאפליקציה את הצעדים והקלוריות שלך, והיא מחשבת כמה שרפת. הנתונים עוברים רק דרך השרת הפרטי שלך.</small></span>
-                  <span class={'tgl' + (set.health.on ? ' on' : '')} />
-                </button>
-              </div>
-              {set.health.on && (
-                <>
-                  <div class="g card">
-                    <div class="hlw">
-                      <div class="rowl"><span>נתון אחרון</span><b class="num">{lastDay ? `${lastDay.slice(8)}/${lastDay.slice(5, 7)} · ${s.health[lastDay].steps !== undefined ? fmt(s.health[lastDay].steps!) + ' צעדים' : fmt(s.health[lastDay].active ?? 0) + ' קל׳'}` : 'עוד לא הגיע'}</b></div>
-                      <div class="rowl"><span>הרגיל שלך</span><b class="num">{bs ? `${fmt(Math.round(bs.steps / 100) * 100)} צעדים · ${fmt(Math.round(bs.active))} קל׳ בתנועה` : 'לומד: צריך 3 ימים'}</b></div>
-                    </div>
-                    <div style={{ marginTop: 10 }}><button class="btn sm" disabled={hs.busy} onClick={() => void syncHealth(true)}>סנכרן עכשיו</button></div>
-                    {hs.msg && <div class="mu" style={{ marginTop: 8 }}>{hs.msg}</div>}
-                  </div>
-
+        {page === 'health' && (
+          <>
+            {set.health.on && siriOn ? (
+              <>
                   <div class="sec"><span>שעון חכם</span></div>
                   <div class="g rows">
                     <button class="row2" onClick={() => actions.saveSettings({ health: { ...set.health, watch: !set.health.watch } })}>
@@ -409,32 +373,14 @@ Optional, only with Apple Watch: add a second "Find Health Samples" (Type = Acti
                       <div class="hl-note">{set.health.eatBack === 50 ? 'זהיר: מתאים כשהמטרה חיטוב.' : set.health.eatBack === 75 ? 'מאוזן, ברירת המחדל.' : 'מלא: מתאים כשהמטרה מסה.'} השרפה היא הערכה, ולכן אף פעם לא מוסיפים יותר מ-600 קל׳.</div>
                     </div>
                   )}
-
-                  <div class="sec"><span>הקיצור (פתח כדי לבנות)</span></div>
-                  <details class="g card scd">
-                    <summary><b>שליחת צעדים וקלוריות</b><small>קיצור אחד שרץ לבד כל יום</small></summary>
-                    <pre class="adet" style={{ direction: 'ltr', textAlign: 'left', whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 11.5, margin: 0 }}>{healthUrl()}</pre>
-                    <div style={{ display: 'flex', gap: 8, margin: '10px 0 8px', flexWrap: 'wrap' }}>
-                      <button class="btn primary sm" onClick={() => void copy(makePrompt(), 'ההוראות הועתקו')}>העתק הוראות מלאות (עם הכתובת)</button>
-                      <button class="btn sm" onClick={() => void copy(healthUrl(), 'הכתובת הועתקה')}>העתק כתובת</button>
-                    </div>
-                    <ol>
-                      <li>בקיצורים: + לקיצור חדש, שם ״שלח בריאות״. <b>את ה-AI של אפל לא משתמשים</b>, הוא לא מכיר את פעולות הבריאות.</li>
-                      <li><b>Find Health Samples</b>: סינון <b>Type = Steps</b> וסינון <b>Start Date = Today</b>. אם יש Limit, לכבות.</li>
-                      <li><b>Calculate Statistics</b>: להחליף מ-Average ל-<b>Sum</b>.</li>
-                      <li><b>Current Date</b> ואחריה <b>Format Date</b>: Custom, <b>yyyy-MM-dd</b>.</li>
-                      <li><b>Text</b> עם הכתובת שלמעלה ואחריה <b>?day=</b>[Formatted Date]<b>&steps=</b>[Statistics], כשהסוגריים הם משתנים משורת המשתנים שמעל המקלדת.</li>
-                      <li><b>Get Contents of URL</b> עם המשתנה Text (GET), ואחריה <b>Show Result</b>.</li>
-                      <li>מריצים פעם אחת ומאשרים גישה לבריאות. אמורה לחזור תשובה שמתחילה ב-״נשמר ✓״.</li>
-                    </ol>
-                    <div class="mu">להפעלה אוטומטית 5 פעמים ביום: מוחקים את Show Result מהקיצור, ואז בלשונית Automation ← + ← Time of Day ← שעה ← Run Shortcut ← Run Immediately וכיבוי Notify When Run. אוטומציה אחת יכולה לרוץ רק בשעה אחת, ולכן יוצרים חמש: 09:00, 13:00, 17:00, 21:00 ו-23:55 (האחרונה סוגרת את היום).</div>
-                  </details>
                   <div class="note">כל המספרים הם הערכות. השרפה במנוחה מחושבת מהגובה, הגיל והמשקל האחרון שלך, ולכן כדאי לעדכן משקל מדי פעם.</div>
-                </>
-              )}
-            </>
-          );
-        })()}
+              </>
+            ) : (
+              <div class="g card"><div class="mu" style={{ lineHeight: 1.6 }}>כדי שהאפליקציה תדע כמה אתה זז, מחברים את הצעדים מהאייפון.</div></div>
+            )}
+            <button class="btn block" style={{ marginTop: 12 }} onClick={() => setPage('siri')}><Mic />חיבור הצעדים והקיצור</button>
+          </>
+        )}
 
         {page === 'ailog' && <AiLogView />}
 
