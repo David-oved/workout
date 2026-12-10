@@ -29,6 +29,8 @@ const newToken = () => {
 
 export const siri = createStore({ on: !!get(), busy: false, msg: '' });
 
+/** הקוד האישי לבדו: הקיצור המשותף מבקש אותו פעם אחת ובונה ממנו את הכתובות */
+export const siriCode = () => get() ?? '';
 export const siriUrl = () => `${PUSH_URL}/siri/${get() ?? ''}/add`;
 export const statusUrl = () => `${PUSH_URL}/siri/${get() ?? ''}/status`;
 export const photoUrl = () => `${PUSH_URL}/siri/${get() ?? ''}/photo`;
