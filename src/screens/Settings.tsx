@@ -19,15 +19,14 @@ import { feedState, feedUrl, webcalUrl, hasToken, verifyToken, saveToken, enable
 import { FullScreen, Sheet } from '../ui/components';
 import { exportBackup, importBackup } from '../core/backup';
 import { clearLog, fmtSnap, readLog, snapshot } from '../viewportLog';
-import { srvEnabled, setSrvEnabled } from '../siri/cfg';
-import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
+import { siri } from '../siri/siri';
 import { APP_VERSION, BUILD_ID, updater, checkForUpdate, applyUpdate } from '../update/updater';
 import type { Macros, Profile, TargetKey } from '../core/types';
 import { THEMES, themeOf } from '../ui/themes';
 import { startTour } from './Tour';
 import { GoalFields } from './GoalFields';
-import { InstallShortcut } from './InstallShortcut';
-import { HealthShortcut } from './HealthShortcut';
+import { ShortcutsPage } from './ShortcutsPage';
+import { ShortcutGuide } from './ShortcutCard';
 
 type Page = 'home' | 'profile' | 'targets' | 'week' | 'meals' | 'backup' | 'updates' | 'calendar' | 'gcal' | 'cals' | 'ai' | 'aimodels' | 'aiknow' | 'remind' | 'look' | 'siri' | 'ailog' | 'health';
 /** לאן חוזרים מכל מסך (ברירת מחדל: הגדרות) */
@@ -143,7 +142,6 @@ function SettingsBody() {
   const fs_ = feedState.use((x) => x);
   const sr = siri.use((x) => x);
   const siriOn = sr.on;
-  const [srvOn, setSrvOn] = useState(srvEnabled());
   const [tok, setTok] = useState('');
   const [busy, setBusy] = useState(false);
   const [tokErr, setTokErr] = useState('');
@@ -259,91 +257,7 @@ function SettingsBody() {
           </>
         )}
 
-        {page === 'siri' && (() => {
-          const copy = async (v: string) => { try { await navigator.clipboard.writeText(v); toast('הכתובת הועתקה'); } catch { toast('ההעתקה נכשלה'); } };
-          const Addr = ({ v, label }: { v: string; label: string }) => (
-            <>
-              <pre class="adet" style={{ direction: 'ltr', textAlign: 'left', whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 11.5, margin: 0 }}>{v}</pre>
-              <div style={{ display: 'flex', gap: 8, margin: '10px 0 4px', flexWrap: 'wrap' }}>
-                <button class="btn primary sm" onClick={() => void copy(v)}>{label}</button>
-              </div>
-            </>
-          );
-          return (
-            <>
-              <div class="g rows">
-                <button class="row2" onClick={() => (sr.on ? disableSiri() : enableSiri())}>
-                  <span>קיצורים לרישום ארוחות<small>שולחים ארוחה מהטלפון בקול, בטקסט או בתמונה, והיא מחכה לאישור במסך היום.</small></span>
-                  <span class={'tgl' + (sr.on ? ' on' : '')} />
-                </button>
-              </div>
-              {sr.on && (
-                <>
-                  <div class="sec"><span>ניתוח בשרת</span></div>
-                  <div class="g rows">
-                    <button class="row2" onClick={() => { const v = !srvOn; setSrvOn(v); setSrvEnabled(v); toast(v ? 'הניתוח בשרת פעיל' : 'המפתח נמחק מהשרת'); }}>
-                      <span>ניתוח גם כשהאפליקציה סגורה<small>הכרטיסים מוכנים כשאתה נכנס. השרת מנתח לפי הסדר ומנסה שוב לבד אחרי תקלה או רשת חלשה. דורש חיבור AI.</small></span>
-                      <span class={'tgl' + (srvOn ? ' on' : '')} />
-                    </button>
-                  </div>
-                  <div class="note">כשזה פעיל, מפתח ה-Gemini נשמר גם ב-Worker הפרטי שלך ב-Cloudflare (לא בגיבוי ולא ב-GitHub). כיבוי המתג מוחק אותו משם.</div>
-
-                  <div class="sec"><span>הקיצורים (פתח כדי לבנות)</span></div>
-                  <details class="g card scd">
-                    <summary><b>רישום בקול או בטקסט</b><small>״היי Siri, רשום ארוחה״</small></summary>
-                    <InstallShortcut id="voice" url={siriUrl()} />
-                    <Addr v={siriUrl()} label="העתק כתובת" />
-                    <ol>
-                      <li>בקיצורים: + לקיצור חדש.</li>
-                      <li>פעולה <b>״הכתבת טקסט״</b>, שפה: עברית.</li>
-                      <li>פעולה <b>״קבל תוכן של כתובת URL״</b> עם הכתובת מכאן. הצג עוד ← שיטה <b>POST</b>, גוף <b>JSON</b>, שדה טקסט: מפתח <b>text</b>, ערך = הטקסט המוכתב.</li>
-                      <li>רשות: ״הצג התראה״ עם התוצאה (״נרשם ✓״).</li>
-                      <li>שם לקיצור, למשל ״רשום ארוחה״.</li>
-                    </ol>
-                    <div class="mu">אם Siri לא בעברית, תן שם באנגלית (Log meal). עם כפתור פעולה: הגדרות ← כפתור פעולה ← קיצור.</div>
-                    <div style={{ marginTop: 10 }}><button class="btn sm" disabled={sr.busy} onClick={() => void testSiri()}>שלח בדיקה</button></div>
-                    {sr.msg && <div class="mu" style={{ marginTop: 8 }}>{sr.msg}</div>}
-                  </details>
-                  <details class="g card scd">
-                    <summary><b>רישום מתמונה</b><small>מצלמים, מוסיפים הערה, והכרטיס מוכן</small></summary>
-                    <InstallShortcut id="photo" url={photoUrl()} />
-                    <Addr v={photoUrl()} label="העתק כתובת לתמונות" />
-                    <ol>
-                      <li><b>״בחר מתפריט״</b>: ״מצלמה״ (פעולה ״צלם תמונה״) ו״גלריה״ (״בחר תמונות״, בלי בחירה מרובה).</li>
-                      <li><b>״בקש קלט״</b> מסוג טקסט: ״רוצה להוסיף הערה? (אפשר לדלג)״.</li>
-                      <li><b>״המר תמונה״</b> ל-JPEG, ואחריה <b>״שנה גודל״</b> לרוחב 1280.</li>
-                      <li><b>״קידוד Base64״</b> עם מעברי שורה: ללא.</li>
-                      <li><b>״קבל תוכן של כתובת URL״</b>: POST, גוף <b>טופס</b>, שני שדות טקסט: <b>image</b> = הקידוד, <b>text</b> = ההערה (יכולה להיות ריקה).</li>
-                    </ol>
-                    <div class="mu">לבדיקה: ההתראה בסוף אומרת ״התמונה נרשמה ✓״. אם כתוב ״בלי תמונה״, היא גם מפרטת מה הגיע.</div>
-                  </details>
-                  <details class="g card scd">
-                    <summary><b>״כמה נשאר לי היום?״</b><small>Siri מקריא קלוריות וחלבון שנשארו</small></summary>
-                    <InstallShortcut id="status" url={statusUrl()} />
-                    <Addr v={statusUrl()} label="העתק כתובת" />
-                    <ol>
-                      <li><b>״קבל תוכן של כתובת URL״</b> עם הכתובת הזו (GET, בלי גוף).</li>
-                      <li><b>״אמור טקסט״</b> עם התוצאה, ושם לקיצור: ״כמה נשאר לי״.</li>
-                    </ol>
-                  </details>
-                </>
-              )}
-
-              <HealthShortcut />
-
-              {sr.on && (
-                <>
-                  <div class="sec"><span>אבטחה</span></div>
-                  <div class="g card">
-                    <div class="mu" style={{ lineHeight: 1.6 }}>הכתובות כוללות מפתח אישי. מי שיש לו אותן יכול לשלוח לך ארוחות ולשאול כמה נשאר לך, לכן הן נשמרות רק בטלפון ולא בגיבוי. אם הן דלפו, צור כתובת חדשה (הקיצורים הישנים יפסיקו לעבוד ויצטרכו עדכון).</div>
-                    <button class="btn block" style={{ marginTop: 10 }} onClick={() => { if (confirm('ליצור כתובת חדשה? הקיצורים הישנים יפסיקו לעבוד.')) rotateSiri(); }}>צור כתובת חדשה</button>
-                  </div>
-                  <div class="note">אנדרואיד: אותן כתובות עובדות עם אפליקציות כמו HTTP Shortcuts או Tasker (שליחת POST או GET לכתובת).</div>
-                </>
-              )}
-            </>
-          );
-        })()}
+        {page === 'siri' && <ShortcutsPage />}
 
         {page === 'health' && (
           <>
@@ -1064,6 +978,8 @@ function SettingsBody() {
           </>
         )}
       </div>
+
+      <ShortcutGuide />
 
       <Sheet open={!!rt} onClose={() => setRt(null)}>
         {rt && (

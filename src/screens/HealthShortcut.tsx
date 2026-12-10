@@ -5,10 +5,8 @@ import { todayKey } from '../core/dates';
 import { baselineOf } from '../core/health';
 import { healthUrl, healthState, syncHealth } from '../siri/health';
 import { siri, enableSiri } from '../siri/siri';
-import { toast } from '../ui/ui';
-import { InstallShortcut } from './InstallShortcut';
-
-const copy = async (v: string, msg: string) => { try { await navigator.clipboard.writeText(v); toast(msg); } catch { toast('ההעתקה נכשלה'); } };
+import { Footprints } from 'lucide-preact';
+import { CopyButton, ShortcutCard } from './ShortcutCard';
 
 // נבנה ברגע ההעתקה, כדי שהכתובת תמיד תהיה העדכנית (גם אחרי יצירת כתובת חדשה)
 const makePrompt = () => `Shortcut: "Send Health" (build it by hand, the Shortcuts AI cannot create Health actions)
@@ -50,23 +48,20 @@ export function HealthShortcut() {
 
   return (
     <>
-      <div class="sec"><span>צעדים וקלוריות</span></div>
-      <div class="g rows">
-        <button class="row2" onClick={toggle}>
-          <span>חיבור לאפליקציית בריאות<small>קיצור באייפון שולח לאפליקציה את הצעדים והקלוריות שלך, והיא מחשבת כמה שרפת. הנתונים עוברים רק דרך השרת הפרטי שלך.</small></span>
-          <span class={'tgl' + (on ? ' on' : '')} />
-        </button>
-      </div>
-      {on && (
-        <>
-          <details class="g card scd" style={{ marginTop: 10 }}>
-            <summary><b>שליחת צעדים וקלוריות</b><small>קיצור אחד שרץ לבד כל יום</small></summary>
-            <InstallShortcut id="health" url={healthUrl()} />
-            <pre class="adet" style={{ direction: 'ltr', textAlign: 'left', whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 11.5, margin: 0 }}>{healthUrl()}</pre>
-            <div style={{ display: 'flex', gap: 8, margin: '10px 0 8px', flexWrap: 'wrap' }}>
-              <button class="btn primary sm" onClick={() => void copy(makePrompt(), 'ההוראות הועתקו')}>העתק הוראות מלאות (עם הכתובת)</button>
-              <button class="btn sm" onClick={() => void copy(healthUrl(), 'הכתובת הועתקה')}>העתק כתובת</button>
-            </div>
+      <div class="sec"><span>צעדים</span></div>
+      <ShortcutCard
+        id="health" icon={<Footprints />} title="צעדים וקלוריות" desc="מהאייפון, כדי לדעת כמה שרפת" url={healthUrl()}
+        toggle={{ on, onToggle: toggle }}
+        info={(
+          <div class="sx-info">
+            <div class="rowl"><span>נתון אחרון</span><b class="num">{lastDay ? `${lastDay.slice(8)}/${lastDay.slice(5, 7)} · ${s.health[lastDay].steps !== undefined ? fmt(s.health[lastDay].steps!) + ' צעדים' : fmt(s.health[lastDay].active ?? 0) + ' קל׳'}` : 'עוד לא הגיע'}</b></div>
+            <div class="rowl"><span>הרגיל שלך</span><b class="num">{bs ? `${fmt(Math.round(bs.steps / 100) * 100)} צעדים` : 'לומד: צריך 3 ימים'}</b></div>
+            <button class="btn sm" disabled={hs.busy} onClick={() => void syncHealth(true)}>סנכרן עכשיו</button>
+            {hs.msg && <div class="mu">{hs.msg}</div>}
+          </div>
+        )}
+      >
+        <div style={{ marginTop: 8 }}><CopyButton text={makePrompt} label="העתק הוראות מלאות" /></div>
             <ol>
               <li>בקיצורים: + לקיצור חדש, שם ״שלח בריאות״. <b>את ה-AI של אפל לא משתמשים</b>, הוא לא מכיר את פעולות הבריאות.</li>
               <li><b>Find Health Samples</b>: סינון <b>Type = Steps</b> וסינון <b>Start Date = Today</b>. אם יש Limit, לכבות.</li>
@@ -77,17 +72,7 @@ export function HealthShortcut() {
               <li>מריצים פעם אחת ומאשרים גישה לבריאות. אמורה לחזור תשובה שמתחילה ב-״נשמר ✓״.</li>
             </ol>
             <div class="mu">להפעלה אוטומטית 5 פעמים ביום: מוחקים את Show Result מהקיצור, ואז בלשונית Automation ← + ← Time of Day ← שעה ← Run Shortcut ← Run Immediately וכיבוי Notify When Run. אוטומציה אחת יכולה לרוץ רק בשעה אחת, ולכן יוצרים חמש: 09:00, 13:00, 17:00, 21:00 ו-23:55 (האחרונה סוגרת את היום).</div>
-          </details>
-          <div class="g card">
-            <div class="hlw">
-              <div class="rowl"><span>נתון אחרון</span><b class="num">{lastDay ? `${lastDay.slice(8)}/${lastDay.slice(5, 7)} · ${s.health[lastDay].steps !== undefined ? fmt(s.health[lastDay].steps!) + ' צעדים' : fmt(s.health[lastDay].active ?? 0) + ' קל׳'}` : 'עוד לא הגיע'}</b></div>
-              <div class="rowl"><span>הרגיל שלך</span><b class="num">{bs ? `${fmt(Math.round(bs.steps / 100) * 100)} צעדים · ${fmt(Math.round(bs.active))} קל׳ בתנועה` : 'לומד: צריך 3 ימים'}</b></div>
-            </div>
-            <div style={{ marginTop: 10 }}><button class="btn sm" disabled={hs.busy} onClick={() => void syncHealth(true)}>סנכרן עכשיו</button></div>
-            {hs.msg && <div class="mu" style={{ marginTop: 8 }}>{hs.msg}</div>}
-          </div>
-        </>
-      )}
+      </ShortcutCard>
     </>
   );
 }

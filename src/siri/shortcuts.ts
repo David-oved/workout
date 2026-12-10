@@ -7,8 +7,8 @@
 export type ShortcutId = 'photo' | 'voice' | 'status' | 'health';
 
 export const SHORTCUT_LINKS: Record<ShortcutId, string> = {
-  photo: 'https://www.icloud.com/shortcuts/5b6bc67d4f84408f97721d4411869608',
-  voice: '',
+  photo: 'https://www.icloud.com/shortcuts/7782f246d51641ddaaf054644d04d57d',
+  voice: 'https://www.icloud.com/shortcuts/4ddb2703c198494787feddad250facc7',
   status: '',
   health: '',
 };
