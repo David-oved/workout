@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Camera, Gauge, Mic } from 'lucide-preact';
+import { LaunchHelp } from './LaunchHelp';
 import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
 import { srvEnabled, setSrvEnabled } from '../siri/cfg';
 import { toast } from '../ui/ui';
@@ -43,7 +44,6 @@ export function ShortcutsPage() {
               <li>רשות: ״הצג התראה״ עם התוצאה (״נרשם ✓״).</li>
               <li>שם לקיצור, למשל ״רשום ארוחה״.</li>
             </ol>
-            <div class="mu">אם Siri לא בעברית, תן שם באנגלית (Log meal). עם כפתור פעולה: הגדרות ← כפתור פעולה ← קיצור.</div>
             <div style={{ marginTop: 12 }}><button class="btn sm" disabled={sr.busy} onClick={() => void testSiri()}>שלח בדיקה</button></div>
             {sr.msg && <div class="mu">{sr.msg}</div>}
           </ShortcutCard>
@@ -54,6 +54,8 @@ export function ShortcutsPage() {
               <li><b>״אמור טקסט״</b> עם התוצאה, ושם לקיצור: ״כמה נשאר לי״.</li>
             </ol>
           </ShortcutCard>
+
+          <LaunchHelp />
         </>
       )}
 

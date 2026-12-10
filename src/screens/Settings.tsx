@@ -317,10 +317,6 @@ function SettingsBody() {
                 <span>אפקטי רקע ו״וואו״<small>רקע חי עם זוהרות ואבק אור שמגיב לאצבע, הילה סביב הטבעת, ברק על הכרטיסים ומעגל מים בלחיצה. אפשר לכבות כדי לחסוך סוללה.</small></span>
                 <span class={'tgl' + (set.show.wow !== false ? ' on' : '')} />
               </button>
-              <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, skin: set.show.skin === false } })}>
-                <span>סקין לכל ערכה<small>על הכפתורים והכרטיסים: להבות בשקיעה, גלים באוקיינוס, בועות במנטה, כוכבים בסגול, עלי כותרת בורד, נצנצים בזהב ורשת טכנית בגרפיט. דורש שהאפקטים דלוקים.</small></span>
-                <span class={'tgl' + (set.show.skin !== false && set.show.wow !== false ? ' on' : '')} />
-              </button>
               <button class="row2" onClick={() => actions.saveSettings({ show: { ...set.show, glance: set.show.glance === false } })}>
                 <span>מבט מהיר בכניסה<small>הפתיחה מציגה רק את מדדי האוכל וכפתור הוספה. מחליקים למעלה לכל היום. כשכבוי, האפליקציה נפתחת ישר לכל היום.</small></span>
                 <span class={'tgl' + (set.show.glance !== false ? ' on' : '')} />
@@ -340,7 +336,7 @@ function SettingsBody() {
                 <button key={q} class={'chip' + ((set.show.fxq ?? 'auto') === q ? ' on' : '')} onClick={() => { if (q !== 'lite') { try { localStorage.removeItem('wo:lite'); } catch { /* ignore */ } } actions.saveSettings({ show: { ...set.show, fxq: q } }); }}>{{ auto: 'אוטומטי', full: 'מלא', lite: 'חסכוני' }[q]}</button>
               ))}
             </div>
-            <div class="note">אוטומטי בודק את קצב המסך, ועובר לחסכוני כשהמכשיר מתקשה או כשמצב חיסכון בסוללה דלוק. חסכוני משאיר את הסקינים כתמונה קבועה, מקטין את הרקע החי ומקל על הטשטוש, כדי להפחית מאמץ וחום. אפקטים נעצרים לבד כשגוללים, כשהמסך מכוסה וכשאלמנט מחוץ לתצוגה.</div>
+            <div class="note">אוטומטי בודק את קצב המסך, ועובר לחסכוני כשהמכשיר מתקשה או כשמצב חיסכון בסוללה דלוק. חסכוני מקטין את הרקע החי ומקל על הטשטוש, כדי להפחית מאמץ וחום. הרקע נעצר לבד כשגוללים וכשהמסך מכוסה.</div>
             <div class="note">לחיצה ארוכה על הודעה בצ׳אט, על מדד, על מנה ביומן או על שיא בתרגיל פותחת תפריט פעולות קצר.</div>
           </>
         )}

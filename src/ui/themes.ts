@@ -46,7 +46,5 @@ export function applyTheme(id?: string) {
   const vars = themeVars(t);
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries(vars)) root.setProperty(k, v);
-  document.body.dataset.skin = t.id;
-  void import('./realfx').then((m) => m.ensureReal(t.id));
   try { localStorage.setItem(LS, JSON.stringify(vars)); } catch { /* ignore */ }
 }

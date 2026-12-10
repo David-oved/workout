@@ -23,6 +23,7 @@ import { hold, openMenu, type MenuItem } from '../ui/actmenu';
 import { aiReady, askAi } from '../ai/ask';
 import { label } from '../core/meal';
 import { nudgesFor, type Nudge } from '../core/reminders';
+import { snoozeShortcutsPromo } from '../core/shortcutsPromo';
 import type { Workout } from '../core/types';
 
 const MACROS = [
@@ -71,7 +72,7 @@ function Nudges({ today, fallback }: { today: string; fallback?: preact.Componen
   void tick;
   const list = nudgesFor(s).filter((n) => !gone.includes(n.id));
   if (!list.length) return <>{fallback}</>;
-  const dismiss = (id: string) => { const next = [...gone, id]; setGone(next); try { localStorage.setItem(nudgeKey(today), JSON.stringify(next)); } catch { /* ignore */ } };
+  const dismiss = (id: string) => { if (id === 'shortcuts') snoozeShortcutsPromo(); const next = [...gone, id]; setGone(next); try { localStorage.setItem(nudgeKey(today), JSON.stringify(next)); } catch { /* ignore */ } };
   const act = (n: Nudge) => {
     const c = n.cta;
     if (!c) return;
@@ -80,6 +81,7 @@ function Nudges({ today, fallback }: { today: string; fallback?: preact.Componen
     else if (c.kind === 'train') setUi({ training: { workoutId: c.workoutId, date: c.date ?? today, title: c.title ?? 'אימון' } });
     else if (c.kind === 'water') actions.addWater(today, 250);
     else if (c.kind === 'summary') setUi({ summary: today });
+    else if (c.kind === 'shortcuts') setUi({ settingsOpen: true, settingsPage: 'siri' });
     if (c.kind !== 'water') dismiss(n.id);
   };
   return (

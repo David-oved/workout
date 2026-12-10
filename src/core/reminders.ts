@@ -3,6 +3,7 @@ import { calibDismissed, calibSuggestion } from './calibrate';
 import { addDays, dow, todayKey } from './dates';
 import { dayInfo } from './calc';
 import { isTracked } from './tracking';
+import { shouldPromoteShortcuts } from './shortcutsPromo';
 
 /**
  * תזכורות מוכנות להתראות: הן נכתבות ליומן Google כאירועים קצרים עם התראה (דרך אותו גשר של האימונים),
@@ -94,7 +95,7 @@ export function reminderKey(s: State): string {
   return JSON.stringify([s.settings.remind, s.settings.slots, s.settings.offDays, s.dayOverride, [...new Set(s.entries.filter((e) => e.date === today).map((e) => e.slot))].sort(), s.weights.some((w) => w.date === today), today]);
 }
 
-export interface Nudge { id: string; text: string; cta?: { label: string; kind: 'add' | 'progress' | 'train' | 'water' | 'summary'; slot?: string; workoutId?: string; title?: string; date?: string } }
+export interface Nudge { id: string; text: string; cta?: { label: string; kind: 'add' | 'progress' | 'train' | 'water' | 'summary' | 'shortcuts'; slot?: string; workoutId?: string; title?: string; date?: string } }
 
 /** "דחיפות" חכמות שמוצגות במסך היום כשאתה בתוך האפליקציה */
 export function nudgesFor(s: State, now = new Date()): Nudge[] {
@@ -112,6 +113,8 @@ export function nudgesFor(s: State, now = new Date()): Nudge[] {
     const sl = missed[missed.length - 1];
     out.push({ id: `meal:${sl.id}`, text: `עוד לא רשמת ${sl.name} (היה ב-${sl.time})`, cta: { label: 'רשום', kind: 'add', slot: sl.id } });
   }
+
+  if (shouldPromoteShortcuts(now.getTime())) out.push({ id: 'shortcuts', text: 'אפשר לרשום ארוחה בלי לפתוח את האפליקציה', cta: { label: 'איך?', kind: 'shortcuts' } });
 
   const remP = info.target.p - info.eaten.p;
   if (counted && nowMin >= 19 * 60 && info.entries.length > 0 && remP > 25) {

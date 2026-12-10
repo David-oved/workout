@@ -1500,8 +1500,6 @@ body.wow .screen.on.gon{opacity:0}
 .ah-live{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:22px;background:rgba(255,255,255,.06);font-size:14px;color:var(--mu);text-align:right}
 .ah-live svg{width:18px;height:18px;color:var(--accent);flex:none}
 .ah-live span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* מסך ההוספה רגוע וקל: בלי סקינים מונפשים בתוכו */
-.bsh{--sk-l1:none;--sk-l2:none;--sk-l3:none;--sk-anim:none;--sk-glow:0 0 0 transparent}
 
 /* ---------- סיור היכרות ---------- */
 .tr{display:flex;flex-direction:column;min-height:100%;padding:6px 4px 20px}
@@ -1635,8 +1633,7 @@ body.wow .screen.on.gon{opacity:0}
 .cb-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}
 .cb-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
 
-/* ---------- Siri וקיצורים: מרווח, בלי סקינים מונפשים ---------- */
-.sxp,.sxg{--sk-l1:none;--sk-l2:none;--sk-l3:none;--sk-anim:none;--sk-glow:0 0 0 transparent}
+/* ---------- Siri וקיצורים ---------- */
 .sxp .row2{padding:16px 18px;gap:14px}
 .sxp .row2 small{margin-top:3px;line-height:1.5}
 .sxp .sec{margin-top:26px}
@@ -1676,3 +1673,6 @@ body.wow .screen.on.gon{opacity:0}
 .sxg a.btn{text-decoration:none}
 .sx-info .rowl{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:14px}
 .sx-info .rowl span{color:var(--mu)}
+.sxp .sx-how{margin-bottom:12px}
+.sx-how li{margin-bottom:6px}
+.sx-tip{font-size:12.5px;line-height:1.6;margin:0 6px}

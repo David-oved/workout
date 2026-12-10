@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { Camera, ScanBarcode, ListChecks, Pencil, Dumbbell, LineChart, ShieldCheck, Share, SquarePlus, Palette, Target, Sparkles, Check } from 'lucide-preact';
+import { Camera, ScanBarcode, ListChecks, Pencil, Dumbbell, LineChart, ShieldCheck, Share, SquarePlus, Palette, Target, Sparkles, Check, Mic, Smartphone } from 'lucide-preact';
+import { isIos } from '../core/shortcutsPromo';
 import { store, update } from '../core/state';
 import { BigSheet } from '../ui/components';
 import { Ring } from '../ui/components';
@@ -37,6 +38,16 @@ export function Tour() {
         </div>
       ),
     },
+    ...(isIos() ? [{
+      key: 'shortcuts', title: 'גם בלי לפתוח את האפליקציה',
+      text: 'אומרים ״היי Siri״ או מקישים פעמיים על גב הטלפון, והארוחה נרשמת. מפעילים את זה בהגדרות ← Siri וקיצורים, ושם יש הסבר צעד אחר צעד.',
+      art: (
+        <div class="tr-art tr-pair">
+          <span class="g"><Mic /><b>היי Siri</b></span>
+          <span class="g"><Smartphone /><b>הקשה על הגב</b></span>
+        </div>
+      ),
+    }] : []),
     {
       key: 'rings', title: 'הטבעות מראות מה נשאר',
       text: 'הטבעת הגדולה היא הקלוריות שנשארו להיום. שלוש הקטנות הן חלבון, פחמימה ושומן. כשהטבעת מתמלאת, סיימת את היום.',

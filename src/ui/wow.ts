@@ -8,8 +8,6 @@ import { ui } from './ui';
  */
 const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 export const wowOn = () => store.get().settings.show.wow !== false && !reduced();
-/** סקינים לכפתורים ולכרטיסים (להבות, גלים ועוד): תלויים באפקטים, ויש להם מתג משלהם */
-export const skinOn = () => wowOn() && store.get().settings.show.skin !== false;
 
 /** איכות אפקטים: auto בודק את קצב הפריימים וחוסך כשהמכשיר מתקשה (או במצב חיסכון בסוללה), full תמיד מלא, lite תמיד חסכוני */
 export type FxQ = 'auto' | 'full' | 'lite';
@@ -149,8 +147,6 @@ export function syncWow() {
   const on = wowOn();
   document.body.classList.toggle('wow', on);
   document.body.classList.toggle('lite', on && liteOn());
-  document.body.classList.toggle('skin', skinOn());
-  if (skinOn() && document.body.dataset.skin) void import('./realfx').then((m) => m.ensureReal(document.body.dataset.skin ?? ''));
   if (on) build();
   loop(on);
 }
@@ -158,18 +154,17 @@ export function syncWow() {
 export function initWow() {
   syncWow();
   document.addEventListener('pointerdown', ripple, { passive: true });
-  let prev = `${store.get().settings.show.wow}|${store.get().settings.show.skin}|${store.get().settings.show.fxq}`;
-  store.subscribe(() => { const v = `${store.get().settings.show.wow}|${store.get().settings.show.skin}|${store.get().settings.show.fxq}`; if (v !== prev) { prev = v; syncWow(); resize(); } });
+  let prev = `${store.get().settings.show.wow}|${store.get().settings.show.fxq}`;
+  store.subscribe(() => { const v = `${store.get().settings.show.wow}|${store.get().settings.show.fxq}`; if (v !== prev) { prev = v; syncWow(); resize(); } });
   // כשגיליון גדול מכסה את המסך הרקע מפסיק לצייר, וחוזר כשנסגר
   ui.subscribe(() => { const c = isCovered(); if (c !== covered) { covered = c; loop(document.body.classList.contains('wow')); } });
-  // בגלילה: מפסיקים לצייר ומשהים את כל אנימציות הסקין, וממשיכים 150ms אחרי שהגלילה נעצרה
+  // בגלילה: מפסיקים לצייר, וממשיכים 150ms אחרי שהגלילה נעצרה
   let st = 0;
   document.addEventListener('scroll', () => {
-    if (!scrolling) { scrolling = true; document.body.style.setProperty('--sk-ps', 'paused'); loop(false); }
+    if (!scrolling) { scrolling = true; loop(false); }
     clearTimeout(st);
-    st = window.setTimeout(() => { scrolling = false; document.body.style.removeProperty('--sk-ps'); loop(document.body.classList.contains('wow')); }, 150);
+    st = window.setTimeout(() => { scrolling = false; loop(document.body.classList.contains('wow')); }, 150);
   }, { capture: true, passive: true });
-  void import('./perf').then((m) => m.startPerf());
   probe(0);
   try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncWow); } catch { /* ignore */ }
 }
