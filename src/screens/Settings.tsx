@@ -22,7 +22,7 @@ import { clearLog, fmtSnap, readLog, snapshot } from '../viewportLog';
 import { srvEnabled, setSrvEnabled } from '../siri/cfg';
 import { healthUrl, healthState, syncHealth } from '../siri/health';
 import { baselineOf } from '../core/health';
-import { siri, enableSiri, disableSiri, rotateSiri, siriCode, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
+import { siri, enableSiri, disableSiri, rotateSiri, siriUrl, photoUrl, statusUrl, testSiri } from '../siri/siri';
 import { APP_VERSION, BUILD_ID, updater, checkForUpdate, applyUpdate } from '../update/updater';
 import type { Macros, Profile, TargetKey } from '../core/types';
 import { THEMES, themeOf } from '../ui/themes';
@@ -279,12 +279,6 @@ function SettingsBody() {
               </div>
               {sr.on && (
                 <>
-                  <div class="sec"><span>הקוד האישי שלך</span></div>
-                  <div class="g card">
-                    <div class="mu" style={{ marginBottom: 10, lineHeight: 1.6 }}>הקיצור של workOut מבקש את הקוד בפעם הראשונה ושומר אותו. לא לשתף אותו עם אחרים.</div>
-                    <button class="btn primary block" onClick={async () => { try { await navigator.clipboard.writeText(siriCode()); toast('הקוד הועתק'); } catch { toast('ההעתקה נכשלה'); } }}>העתק קוד</button>
-                  </div>
-
                   <div class="sec"><span>ניתוח בשרת</span></div>
                   <div class="g rows">
                     <button class="row2" onClick={() => { const v = !srvOn; setSrvOn(v); setSrvEnabled(v); toast(v ? 'הניתוח בשרת פעיל' : 'המפתח נמחק מהשרת'); }}>
