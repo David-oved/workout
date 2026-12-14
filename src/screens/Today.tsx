@@ -203,6 +203,8 @@ export function TodayScreen() {
   const weekAgo = Date.now() - 7 * 86400_000;
   const needBackup = s.entries.length > 6 && (s.meta.lastBackup ?? 0) < weekAgo;
   const streak = streakOf(s, today);
+  // משתמש חדש לגמרי: עוד אין אוכל, פעילות או צעדים. מראים רק את מה שמוביל לצעד הראשון
+  const firstRun = s.entries.length === 0 && s.activities.length === 0 && Object.keys(s.health ?? {}).length === 0 && !s.settings.health.on;
   const acts = exerciseOf(s, date).items.filter((x) => x.src === 'activity');
 
   const go = (n: number) => setUi({ date: addDays(date, n) });
@@ -380,10 +382,19 @@ export function TodayScreen() {
       onTouchEnd={() => { if (pd.current.on && pd.current.dy > 120) setUi({ glance: true }); pd.current.on = false; }}>
       {hdEl(false)}
       {off ? restEl(false) : <>{heroEl(false)}{macrosEl(false)}</>}
-      <BalanceCard date={date} today={today} />
+      {firstRun && !off && date === today && (
+        <div class="nudges">
+          <div class="g nudge">
+            <Sparkles />
+            <span class="tx"><b>בוא נרשום את הארוחה הראשונה</b><br /><span class="mu">כותבים מה אכלת או מצלמים, והחישוב אוטומטי.</span></span>
+            <button class="go" onClick={() => openAdd(undefined, today)}>רשום</button>
+          </div>
+        </div>
+      )}
+      {!firstRun && <BalanceCard date={date} today={today} />}
 
       <InboxStrip />
-      {date === today && <Nudges today={today} fallback={!off ? <Ideas date={date} today={today} /> : null} />}
+      {date === today && <Nudges today={today} fallback={!off && !firstRun ? <Ideas date={date} today={today} /> : null} />}
 
       {s.settings.show.water && (
         <div class="g wtr">

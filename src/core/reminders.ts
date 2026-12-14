@@ -100,6 +100,7 @@ export interface Nudge { id: string; text: string; cta?: { label: string; kind: 
 /** "דחיפות" חכמות שמוצגות במסך היום כשאתה בתוך האפליקציה */
 export function nudgesFor(s: State, now = new Date()): Nudge[] {
   if (!s.settings.remind.nudges) return [];
+  if (s.entries.length === 0) return []; // משתמש חדש: כרטיס ״הארוחה הראשונה״ במסך היום מדריך אותו, בלי תזכורות מעל
   const today = todayKey(s.settings.resetHour);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const info = dayInfo(s, today);
@@ -114,7 +115,7 @@ export function nudgesFor(s: State, now = new Date()): Nudge[] {
     out.push({ id: `meal:${sl.id}`, text: `עוד לא רשמת ${sl.name} (היה ב-${sl.time})`, cta: { label: 'רשום', kind: 'add', slot: sl.id } });
   }
 
-  if (shouldPromoteShortcuts(now.getTime())) out.push({ id: 'shortcuts', text: 'אפשר לרשום ארוחה בלי לפתוח את האפליקציה', cta: { label: 'איך?', kind: 'shortcuts' } });
+  if (s.entries.length >= 5 && shouldPromoteShortcuts(now.getTime())) out.push({ id: 'shortcuts', text: 'אפשר לרשום ארוחה בלי לפתוח את האפליקציה', cta: { label: 'איך?', kind: 'shortcuts' } });
 
   const remP = info.target.p - info.eaten.p;
   if (counted && nowMin >= 19 * 60 && info.entries.length > 0 && remP > 25) {

@@ -7,9 +7,8 @@ import type { State } from './types';
  */
 export interface ActivityKind { id: string; name: string; met: number; re: RegExp; hint?: string }
 
-/** הרשימה המהירה, וגם זיהוי מתוך תיאור חופשי כשאין AI. הסדר חשוב: הספציפי קודם */
+/** הרשימה המהירה, וגם זיהוי מתוך תיאור חופשי כשאין AI. הסדר חשוב: הספציפי קודם, והרחב (כוח) אחרון */
 export const KINDS: ActivityKind[] = [
-  { id: 'gym', name: 'אימון כוח', met: 5, re: /משקולות|כוח|חדר כושר|כושר|חזה|גב|רגליים|כתפיים|יד קדמית|תרגילי כוח|וייט|gym|weights?/i, hint: 'חדר כושר או משקולות' },
   { id: 'hiit', name: 'HIIT / אימון אינטרוולים', met: 8, re: /hiit|אינטרוול|טבטה|קרוספיט|crossfit|מעגלים/i },
   { id: 'run-fast', name: 'ריצה מהירה', met: 11, re: /ריצה מהירה|ספרינט|sprint/i },
   { id: 'run', name: 'ריצה', met: 9.5, re: /ריצה|רצתי|לרוץ|run|jog|ג׳וגינג|גוגינג/i, hint: 'קצב בינוני, בערך 9-10 קמ"ש' },
@@ -27,6 +26,7 @@ export const KINDS: ActivityKind[] = [
   { id: 'dance', name: 'ריקוד / זומבה', met: 5.5, re: /ריקוד|זומבה|דאנס|רקדתי|dance|zumba/i },
   { id: 'yoga', name: 'יוגה / מתיחות', met: 2.5, re: /יוגה|מתיחות|yoga|stretch/i },
   { id: 'row', name: 'חתירה', met: 7, re: /חתירה|row/i },
+  { id: 'gym', name: 'אימון כוח', met: 5, re: /משקולות|כוח|חדר כושר|כושר|חזה|(?:^|[^א-ת])[בלהוכמש]?גב(?![א-ת])|רגליים|כתפיים|יד קדמית|תרגילי כוח|וייט|gym|weights?/i, hint: 'חדר כושר או משקולות' },
   { id: 'other', name: 'פעילות אחרת', met: 5, re: /$^/ },
 ];
 export const QUICK = ['gym', 'run', 'walk-fast', 'soccer', 'basket', 'cycle', 'swim', 'hiit', 'martial', 'yoga'].map((id) => KINDS.find((k) => k.id === id) as ActivityKind);
@@ -41,22 +41,24 @@ export function parseActivity(text: string): { kind: ActivityKind; min: number; 
   if (!t) return null;
   const kind = KINDS.find((k) => k.id !== 'other' && k.re.test(t));
   let min = 0;
-  const m = t.match(/(\d+(?:[.,]\d+)?)\s*(שעות|שעה|דקות|דק׳|דק'|דק|min|h|hr|hours?)/i);
+  const m = t.match(/(\d+(?:[.,]\d+)?)\s*(שעות|שעה|דקות|דק׳|דק'|דק|min|hours?|hrs?|h)(?![a-zA-Zא-ת])/i);
   if (m) {
     const n = parseFloat(m[1].replace(',', '.'));
     min = /ש|h/i.test(m[2]) ? n * 60 : n;
   } else if (/שעה וחצי/.test(t)) min = 90;
   else if (/חצי שעה/.test(t)) min = 30;
   else if (/שעתיים/.test(t)) min = 120;
+  else if (/שלושת רבעי שעה|שלושה רבעי שעה/.test(t)) min = 45;
+  else if (/רבע שעה/.test(t)) min = 15;
   else if (/שעה/.test(t)) min = 60;
-  else if (/שלושת רבעי שעה|45/.test(t)) min = 45;
+  else if (/(?:^|\s)45(?:\s|$)/.test(t)) min = 45;
   if (/שעה וחצי/.test(t)) min = 90;
   if (!kind) return null;
   return { kind, min: Math.round(min), named: true };
 }
 
 /** האם טקסט שנכתב במסך ההוספה הוא פעילות ולא אוכל (מילות פעילות מפורשות, ובלי מילות אכילה) */
-const ACT_HINT = /(רצתי|ריצה|שיחקתי|הלכתי|הליכה|רכבתי|אופניים|שחיתי|שחייה|התאמנתי|אימון|טיול|ספינינג|יוגה|קרוספיט|hiit|כדורגל|כדורסל|טניס|פאדל|אגרוף|טיפוס|זומבה|ריקוד|רקדתי|קפצתי|חתירה)/i;
+const ACT_HINT = /(ג׳ודו|ג'ודו|קראטה|קיקבוקס|פילאטיס|רצתי|ריצה|שיחקתי|הלכתי|הליכה|רכבתי|אופניים|שחיתי|שחייה|התאמנתי|אימון|טיול|ספינינג|יוגה|קרוספיט|hiit|כדורגל|כדורסל|טניס|פאדל|אגרוף|טיפוס|זומבה|ריקוד|רקדתי|קפצתי|חתירה)/i;
 const FOOD_HINT = /(אכלתי|שתיתי|אוכל|ארוחה|פיתה|לחם|אורז|עוף|ביצ|גבינה|שייק|חלבון|קפה|תה |סלט)/;
 export const looksLikeActivity = (text: string): boolean => ACT_HINT.test(text) && !FOOD_HINT.test(text) && !!parseActivity(text);
 

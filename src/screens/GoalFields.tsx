@@ -17,7 +17,7 @@ const ACT: Array<[number, string]> = [[1.4, 'קל'], [1.55, 'בינוני'], [1.
  * מטרה, קצב ופרטים שמדייקים את היעדים (שומן, פעילות, בטיחות), עם תצוגה חיה של מה שיוצא.
  * משמש גם בהצטרפות וגם בהגדרות. המנוע והנימוקים ב-core/goal.ts.
  */
-export function GoalFields({ p, set }: { p: Profile; set: (patch: Partial<Profile>) => void }) {
+export function GoalFields({ p, set, simple = false }: { p: Profile; set: (patch: Partial<Profile>) => void; simple?: boolean }) {
   const goal = goalOf(p);
   const plan = useMemo(() => planOf(p), [p.sex, p.age, p.heightCm, p.weightKg, p.goalKg, p.pace, p.goal, p.bodyFat, p.act, p.care]);
   const pickGoal = (g: Goal) => {
@@ -49,11 +49,15 @@ export function GoalFields({ p, set }: { p: Profile; set: (patch: Partial<Profil
         </>
       )}
 
-      <label class="lbl" style={{ marginTop: 14 }}>רמת פעילות כללית (מעבר לאימון עצמו)</label>
-      <div class="chips" style={{ margin: '4px 0 0' }}>
-        {ACT.map(([v, n]) => <button key={v} class={'chip' + (Math.abs((p.act ?? 0) - v) < 0.01 ? ' on' : '')} onClick={() => set({ act: p.act === v ? undefined : v })}>{n}</button>)}
-      </div>
-      <div class="mu" style={{ fontSize: 12.5, marginTop: 6 }}>{p.act ? 'לחיצה נוספת מחזירה לברירת המחדל.' : 'עכשיו: ברירת מחדל לפי המטרה.'}</div>
+      {!simple && (
+        <>
+          <label class="lbl" style={{ marginTop: 14 }}>רמת פעילות כללית (מעבר לאימון עצמו)</label>
+          <div class="chips" style={{ margin: '4px 0 0' }}>
+            {ACT.map(([v, n]) => <button key={v} class={'chip' + (Math.abs((p.act ?? 0) - v) < 0.01 ? ' on' : '')} onClick={() => set({ act: p.act === v ? undefined : v })}>{n}</button>)}
+          </div>
+          <div class="mu" style={{ fontSize: 12.5, marginTop: 6 }}>{p.act ? 'לחיצה נוספת מחזירה לברירת המחדל.' : 'עכשיו: ברירת מחדל לפי המטרה.'}</div>
+        </>
+      )}
 
       {goal === 'cut' && (
         <div class="ob-row" style={{ marginTop: 10 }}>
